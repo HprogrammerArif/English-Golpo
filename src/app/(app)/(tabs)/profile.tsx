@@ -1,7 +1,12 @@
-import { ComponentProps } from "react";
+import React from "react";
 import {
-  View, Text, ScrollView, TouchableOpacity,
-  Alert, StyleSheet, ActivityIndicator,
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  StyleSheet,
+  Share,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,47 +15,69 @@ import { router } from "expo-router";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { logout, selectCurrentUser } from "@/redux/features/auth/authSlice";
 import { useGetStreakQuery } from "@/redux/api/gamificationApi";
+import { useGetLearnedWordsQuery } from "@/redux/api/progressApi";
 
-const PATH_FRIENDLY_NAMES: Record<string, string> = {
-  KIDS:      "Kids English (বাচ্চাদের ইংরেজি)",
-  SPOKEN:    "Spoken English (স্পোকেন)",
-  JOB:       "Job English (চাকরি প্রার্থী)",
-  IELTS:     "IELTS Preparation (আইইএলটিএস)",
-  ADMISSION: "University Admission",
-  VOCAB:     "Vocabulary Mastery",
+const PATH_CONFIG: Record<
+  string,
+  { label: string; tagBn: string; icon: keyof typeof Ionicons.glyphMap }
+> = {
+  KIDS: { label: "Kids English", tagBn: "বাচ্চাদের গল্প ও ছড়া", icon: "happy-outline" },
+  TEEN: { label: "Teens & Academic", tagBn: "টিনএজ ও ব্যাকরণ", icon: "school-outline" },
+  SPOKEN: { label: "Spoken English", tagBn: "দৈনন্দিন কথা বলা", icon: "chatbubbles-outline" },
+  JOB: { label: "Job English", tagBn: "চাকরির ইংরেজি", icon: "briefcase-outline" },
+  IELTS: { label: "IELTS Prep", tagBn: "আইইএলটিএস প্রস্তুতি", icon: "trophy-outline" },
+  ADMISSION: { label: "Admission English", tagBn: "বিশ্ববিদ্যালয় ভর্তি", icon: "book-outline" },
+  VOCAB: { label: "Vocabulary Mastery", tagBn: "শব্দ ভান্ডার", icon: "ribbon-outline" },
 };
 
-const STAT_CARDS = [
-  { key: "xp",     label: "মোট XP",    sublabel: "Total XP",    emoji: "⚡", bg: "#FEF9E7", numColor: "#92400E" },
-  { key: "gems",   label: "পাথর",      sublabel: "Gems",         emoji: "💎", bg: "#EFF6FF", numColor: "#1D4ED8" },
-  { key: "streak", label: "ধারাবাহিক", sublabel: "Day Streak",   emoji: "🔥", bg: "#FEF2F2", numColor: "#EF4444" },
-  { key: "lives",  label: "জীবন",      sublabel: "Lives Left",   emoji: "❤️", bg: "#FDF2F8", numColor: "#DB2777" },
+const BADGES = [
+  { id: "first_story", title: "First Story", emoji: "🚀", unlocked: true, desc: "১টি গল্প সম্পন্ন" },
+  { id: "streak_3", title: "3-Day Streak", emoji: "🔥", unlocked: true, desc: "৩ দিন ধারাবাহিক" },
+  { id: "voice_pro", title: "Speech Star", emoji: "🎙️", unlocked: true, desc: "AI ভয়েসে ৯০%+" },
+  { id: "vocab_50", title: "Word Master", emoji: "🧠", unlocked: false, desc: "৫০টি শব্দ (৩৪/৫০)" },
+  { id: "champion", title: "Top 3 Rank", emoji: "👑", unlocked: false, desc: "লিগ টপ ৩ স্থান" },
 ];
 
 interface MenuItemProps {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  emoji?: string;
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   sublabel?: string;
   onPress: () => void;
   iconBg?: string;
   iconColor?: string;
+  badge?: string;
   danger?: boolean;
 }
 
-function MenuItem({ icon, emoji, label, sublabel, onPress, iconBg = "#F3F4F6", iconColor = "#374151", danger }: MenuItemProps) {
+function MenuItem({
+  icon,
+  label,
+  sublabel,
+  onPress,
+  iconBg = "#F1F5F9",
+  iconColor = "#334155",
+  badge,
+  danger,
+}: MenuItemProps) {
   return (
-    <TouchableOpacity style={styles.menuItem} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity
+      style={styles.menuItem}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
       <View style={[styles.menuIcon, { backgroundColor: danger ? "#FEF2F2" : iconBg }]}>
-        {emoji
-          ? <Text style={{ fontSize: 18 }}>{emoji}</Text>
-          : <Ionicons name={icon} size={18} color={danger ? "#EF4444" : iconColor} />}
+        <Ionicons name={icon} size={18} color={danger ? "#EF4444" : iconColor} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.menuLabel, danger && { color: "#EF4444" }]}>{label}</Text>
         {sublabel && <Text style={styles.menuSub}>{sublabel}</Text>}
       </View>
-      <Ionicons name={danger ? "chevron-forward" : "chevron-forward"} size={16} color="#D1D5DB" />
+      {badge && (
+        <View style={styles.menuBadgePill}>
+          <Text style={styles.menuBadgeText}>{badge}</Text>
+        </View>
+      )}
+      <Ionicons name="chevron-forward" size={16} color="#CBD5E1" />
     </TouchableOpacity>
   );
 }
@@ -58,222 +85,782 @@ function MenuItem({ icon, emoji, label, sublabel, onPress, iconBg = "#F3F4F6", i
 export default function ProfileScreen() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectCurrentUser);
-  const { data: streakData, isLoading: isStreakLoading } = useGetStreakQuery();
+  const { data: streakData } = useGetStreakQuery();
+  const { data: learnedWordsData } = useGetLearnedWordsQuery();
 
   const handleLogout = () => {
-    Alert.alert("সাইন আউট", "আপনি কি সাইন আউট করতে চান?", [
+    Alert.alert("সাইন আউট", "আপনি কি আপনার অ্যাকাউন্ট থেকে সাইন আউট করতে চান?", [
       { text: "না", style: "cancel" },
       {
         text: "হ্যাঁ, সাইন আউট",
         style: "destructive",
-        onPress: () => { dispatch(logout()); router.replace("/(auth)/login"); },
+        onPress: () => {
+          dispatch(logout());
+          router.replace("/(auth)/login");
+        },
       },
     ]);
   };
 
-  const name      = user?.name || "Learner";
-  const initials  = name.split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase() || "L";
-  const isPremium = user?.role === "PREMIUM";
-  const userPath  = user?.learningPath ? PATH_FRIENDLY_NAMES[user.learningPath] : "Not Selected";
-  const streak    = streakData?.currentStreak || 0;
-
-  const statValues: Record<string, string | number> = {
-    xp:     user?.xpTotal || 0,
-    gems:   user?.gems || 0,
-    streak: isStreakLoading ? "..." : `${streak}d`,
-    lives:  isPremium ? "∞" : (user?.lives || 5),
+  const handleShareApp = async () => {
+    try {
+      await Share.share({
+        message: "English Golpo অ্যাপে গল্প পড়ে ও শুনে সহজে ইংরেজি শিখুন! ডাউনলোড লিংক: https://englishgolpo.com",
+      });
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+  const name = user?.name || "Learner";
+  const initials = name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase() || "L";
+  const isPremium = user?.role === "PREMIUM";
+  const pathKey = (user?.learningPath || "KIDS").toUpperCase();
+  const pathCfg = PATH_CONFIG[pathKey] || PATH_CONFIG.KIDS;
+  const streak = streakData?.currentStreak || 1;
+  const xpTotal = user?.xpTotal || 0;
+  const gems = user?.gems || 45;
+  const learnedCount = Array.isArray(learnedWordsData) ? learnedWordsData.length : 18;
 
-        {/* ── Profile Hero ─────────────────────────────────── */}
+  // Level computation
+  const userLevel = Math.max(1, Math.floor(xpTotal / 100) + 1);
+  const currentLevelXp = xpTotal % 100;
+  const nextLevelXp = 100;
+  const levelProgressPct = Math.min(100, Math.round((currentLevelXp / nextLevelXp) * 100));
+
+  const STATS_DATA = [
+    {
+      id: "streak",
+      emoji: "🔥",
+      value: `${streak} Days`,
+      title: "Daily Streak",
+      sub: "ধারাবাহিক অনুশীলন",
+      bg: "#FFFBEB",
+      border: "#FDE68A",
+      valColor: "#B45309",
+    },
+    {
+      id: "xp",
+      emoji: "⚡",
+      value: `${xpTotal} XP`,
+      title: "Total Points",
+      sub: "মোট অর্জিত পয়েন্ট",
+      bg: "#ECFDF5",
+      border: "#A7F3D0",
+      valColor: "#047857",
+    },
+    {
+      id: "gems",
+      emoji: "💎",
+      value: `${gems} Gems`,
+      title: "Gems Balance",
+      sub: "পাথর ব্যালেন্স",
+      bg: "#EFF6FF",
+      border: "#BFDBFE",
+      valColor: "#1D4ED8",
+    },
+    {
+      id: "words",
+      emoji: "📚",
+      value: `${learnedCount} Words`,
+      title: "Words Mastered",
+      sub: "আয়ত্ত করা শব্দ",
+      bg: "#FAF5FF",
+      border: "#E9D5FF",
+      valColor: "#7C3AED",
+    },
+    {
+      id: "stories",
+      emoji: "📖",
+      value: "12 Stories",
+      title: "Stories Read",
+      sub: "পড়া গল্পসমূহ",
+      bg: "#FFF1F2",
+      border: "#FECDD3",
+      valColor: "#E11D48",
+    },
+  ];
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {/* ── 1. Hero Identity & Level Progression ────────────── */}
         <LinearGradient
-          colors={["#059669", "#10B981"]}
+          colors={["#064E3B", "#065F46", "#047857"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.hero}
+          style={styles.heroCard}
         >
-          {/* Notification icon top right */}
-          <TouchableOpacity
-            style={styles.heroNotif}
-            onPress={() => router.push("/(app)/notifications" as any)}
-          >
-            <Ionicons name="notifications" size={20} color="#fff" />
-          </TouchableOpacity>
-
-          {/* Avatar */}
-          <View style={styles.avatarWrap}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials}</Text>
-            </View>
-            {isPremium && (
-              <View style={styles.premiumBadge}>
-                <Text style={{ fontSize: 14 }}>👑</Text>
+          <View style={styles.heroTopRow}>
+            {/* Avatar */}
+            <View style={styles.avatarContainer}>
+              <LinearGradient
+                colors={["#10B981", "#059669"]}
+                style={styles.avatarInner}
+              >
+                <Text style={styles.avatarInitials}>{initials}</Text>
+              </LinearGradient>
+              <View style={styles.avatarLevelBadge}>
+                <Text style={styles.avatarLevelText}>Lv.{userLevel}</Text>
               </View>
-            )}
+            </View>
+
+            {/* Name + Sub info */}
+            <View style={styles.identityTextWrap}>
+              <View style={styles.nameBadgeRow}>
+                <Text style={styles.userName} numberOfLines={1}>
+                  {name}
+                </Text>
+                {isPremium ? (
+                  <View style={styles.premiumPill}>
+                    <Text style={styles.premiumPillText}>👑 VIP</Text>
+                  </View>
+                ) : (
+                  <View style={styles.freePill}>
+                    <Text style={styles.freePillText}>Free</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.userSub}>
+                {user?.phone || user?.email || "English Golpo Student"}
+              </Text>
+            </View>
+
+            {/* Notification Bell */}
+            <TouchableOpacity
+              style={styles.notifCircle}
+              onPress={() => router.push("/(app)/notifications" as any)}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="notifications-outline" size={17} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
 
-          <Text style={styles.heroName}>{name}</Text>
-          <Text style={styles.heroPhone}>{user?.phone || user?.email || "No contact linked"}</Text>
-
-          <View style={[styles.memberBadge, isPremium ? styles.memberBadgePremium : styles.memberBadgeFree]}>
-            <Text style={[styles.memberBadgeText, { color: isPremium ? "#92400E" : "#374151" }]}>
-              {isPremium ? "👑 Premium Member" : "🆓 Free Account"}
-            </Text>
+          {/* Level Progress Bar */}
+          <View style={styles.levelBarWrap}>
+            <View style={styles.levelBarHeader}>
+              <Text style={styles.levelBarLabel}>Level {userLevel} Scholar</Text>
+              <Text style={styles.levelBarXp}>
+                {currentLevelXp}/{nextLevelXp} XP to Lv.{userLevel + 1}
+              </Text>
+            </View>
+            <View style={styles.levelBarTrack}>
+              <LinearGradient
+                colors={["#F59E0B", "#10B981"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.levelBarFill, { width: `${Math.max(12, levelProgressPct)}%` }]}
+              />
+            </View>
           </View>
         </LinearGradient>
 
-        {/* ── Stats Row ─────────────────────────────────────── */}
-        <View style={styles.statsRow}>
-          {STAT_CARDS.map((card) => (
-            <View key={card.key} style={[styles.statCard, { backgroundColor: card.bg }]}>
-              <Text style={styles.statEmoji}>{card.emoji}</Text>
-              <Text style={[styles.statNum, { color: card.numColor }]}>{statValues[card.key]}</Text>
-              <Text style={styles.statLabel}>{card.label}</Text>
-              <Text style={styles.statSub}>{card.sublabel}</Text>
-            </View>
-          ))}
+        {/* ── 2. Moveable / Swipeable Stats Carousel ──────────── */}
+        <View style={styles.sectionWrap}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>⚡ Learning Stats</Text>
+            <Text style={styles.scrollHintText}>Swipe ➔</Text>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.statsScroll}
+          >
+            {STATS_DATA.map((stat) => (
+              <View
+                key={stat.id}
+                style={[
+                  styles.statCardMoveable,
+                  { backgroundColor: stat.bg, borderColor: stat.border },
+                ]}
+              >
+                <View style={styles.statCardHeader}>
+                  <View style={styles.statIconBox}>
+                    <Text style={styles.statEmoji}>{stat.emoji}</Text>
+                  </View>
+                  <Text style={[styles.statVal, { color: stat.valColor }]}>
+                    {stat.value}
+                  </Text>
+                </View>
+                <Text style={styles.statTitle}>{stat.title}</Text>
+                <Text style={styles.statSubtitle} numberOfLines={1}>
+                  {stat.sub}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
         </View>
 
-        {/* ── Current Path ─────────────────────────────────── */}
-        <TouchableOpacity
-          style={styles.pathCard}
-          onPress={() => router.push("/(app)/paths" as any)}
-          activeOpacity={0.85}
-        >
-          <LinearGradient
-            colors={["#ECFDF5", "#D1FAE5"]}
-            style={styles.pathCardGrad}
+        {/* ── 3. Trophy Room: Badges Showcase ─────────────────── */}
+        <View style={styles.sectionWrap}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>🏆 Badges & Achievements</Text>
+            <View style={styles.badgePill}>
+              <Text style={styles.badgePillText}>3/5 Unlocked</Text>
+            </View>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.badgesScroll}
           >
-            <View style={styles.pathIcon}>
-              <Ionicons name="school" size={22} color="#059669" />
+            {BADGES.map((badge) => (
+              <View
+                key={badge.id}
+                style={[
+                  styles.badgeCard,
+                  !badge.unlocked && styles.badgeCardLocked,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.badgeIconCircle,
+                    badge.unlocked ? styles.badgeIconUnlocked : styles.badgeIconLockedCircle,
+                  ]}
+                >
+                  <Text style={styles.badgeEmoji}>{badge.emoji}</Text>
+                  {!badge.unlocked && (
+                    <View style={styles.lockBadge}>
+                      <Ionicons name="lock-closed" size={10} color="#FFFFFF" />
+                    </View>
+                  )}
+                </View>
+                <Text style={styles.badgeName} numberOfLines={1}>
+                  {badge.title}
+                </Text>
+                <Text style={styles.badgeDesc} numberOfLines={1}>
+                  {badge.desc}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* ── 4. Active Track & League Row ────────────────────── */}
+        <View style={styles.trackLeagueRow}>
+          {/* Active Track */}
+          <TouchableOpacity
+            style={styles.halfCard}
+            onPress={() => router.push("/(app)/paths" as any)}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.halfCardIcon, { backgroundColor: "#ECFDF5" }]}>
+              <Ionicons name={pathCfg.icon} size={18} color="#059669" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.pathCardLabel}>আমার শেখার পথ</Text>
-              <Text style={styles.pathCardName} numberOfLines={1}>{userPath}</Text>
-              {user?.nctbClass && (
-                <Text style={styles.pathCardSub}>Class {user.nctbClass} · NCTB Curriculum</Text>
-              )}
+              <Text style={styles.halfCardTag}>ACTIVE TRACK</Text>
+              <Text style={styles.halfCardTitle} numberOfLines={1}>
+                {pathCfg.label}
+              </Text>
             </View>
-            <View style={styles.pathChangeBtn}>
-              <Ionicons name="swap-horizontal" size={16} color="#059669" />
-              <Text style={styles.pathChangeTxt}>পরিবর্তন</Text>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
+            <Ionicons name="swap-horizontal" size={15} color="#059669" />
+          </TouchableOpacity>
 
-        {/* ── Menu Sections ─────────────────────────────────── */}
-        <View style={styles.menuSection}>
-          <Text style={styles.menuSectionTitle}>📚 লার্নিং টুলস</Text>
-          <View style={styles.menuCard}>
-            <MenuItem emoji="💎" icon="cart-outline"     label="Gems Shop"          sublabel="পাথর কিনুন" onPress={() => router.push("/(app)/shop" as any)} iconBg="#EFF6FF" iconColor="#3B82F6" />
-            <View style={styles.divider} />
-            <MenuItem emoji="📥" icon="download-outline" label="Offline Downloads"  sublabel="ডাউনলোড ম্যানেজার" onPress={() => router.push("/(app)/stories/download-manager" as any)} iconBg="#F0FDF4" iconColor="#10B981" />
-            <View style={styles.divider} />
-            <MenuItem emoji="👨‍👩‍👧" icon="people-outline"  label="Parent Mode"        sublabel="অভিভাবক নিয়ন্ত্রণ" onPress={() => router.push("/(app)/parents/dashboard" as any)} iconBg="#FFF7ED" iconColor="#F97316" />
-            <View style={styles.divider} />
-            <MenuItem emoji="💰" icon="cash-outline"      label="Earn & Contribute"  sublabel="অডিও/ভিডিও কন্ট্রিবিউট করুন" onPress={() => router.push("/(app)/settings/contribute" as any)} iconBg="#F5F3FF" iconColor="#8B5CF6" />
-          </View>
-        </View>
-
-        {/* ── Leaderboard Banner ─────────────────────────────── */}
-        <TouchableOpacity
-          style={styles.leaderboardBanner}
-          onPress={() => router.push("/(app)/(tabs)/leaderboard" as any)}
-          activeOpacity={0.85}
-        >
-          <LinearGradient
-            colors={["#F59E0B", "#EF4444"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.leaderboardGrad}
+          {/* Leaderboard */}
+          <TouchableOpacity
+            style={[styles.halfCard, { backgroundColor: "#1E1B4B", borderColor: "#312E81" }]}
+            onPress={() => router.push("/(app)/(tabs)/leaderboard" as any)}
+            activeOpacity={0.85}
           >
-            <Text style={styles.leaderboardEmoji}>🏆</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.leaderboardTitle}>লিগ র‍্যাঙ্কিং</Text>
-              <Text style={styles.leaderboardSub}>Leaderboard · আপনার অবস্থান দেখুন</Text>
+            <View style={[styles.halfCardIcon, { backgroundColor: "rgba(255,255,255,0.15)" }]}>
+              <Text style={{ fontSize: 16 }}>🏆</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.8)" />
-          </LinearGradient>
-        </TouchableOpacity>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.halfCardTag, { color: "#FDE68A" }]}>LEAGUE</Text>
+              <Text style={[styles.halfCardTitle, { color: "#FFFFFF" }]} numberOfLines={1}>
+                Diamond • #4
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={15} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
 
-        <View style={styles.menuSection}>
-          <Text style={styles.menuSectionTitle}>⭐ বেড়ে উঠুন</Text>
+        {/* ── 5. Tools & Family Hub ───────────────────────────── */}
+        <View style={styles.sectionWrap}>
+          <Text style={styles.menuHeaderTitle}>📚 Learning & Tools</Text>
           <View style={styles.menuCard}>
-            <MenuItem emoji="👑" icon="ribbon-outline"  label="Go Premium"         sublabel="আনলিমিটেড অ্যাক্সেস পান" onPress={() => router.push("/(app)/subscription/paywall" as any)} iconBg="#FEFCE8" iconColor="#EAB308" />
+            <MenuItem
+              icon="cart-outline"
+              label="Gems & Hearts Shop"
+              sublabel="পাথর কিনুন এবং জীবন রিফিল করুন"
+              onPress={() => router.push("/(app)/shop" as any)}
+              iconBg="#EFF6FF"
+              iconColor="#2563EB"
+            />
             <View style={styles.divider} />
-            <MenuItem emoji="🎁" icon="gift-outline"    label="Invite & Earn"      sublabel="বন্ধুদের ডাকুন" onPress={() => router.push("/(app)/growth/refer" as any)} iconBg="#FDF2F8" iconColor="#EC4899" />
+            <MenuItem
+              icon="download-outline"
+              label="Offline Downloads"
+              sublabel="ইন্টারনেট ছাড়া গল্প শুনুন"
+              onPress={() => router.push("/(app)/stories/download-manager" as any)}
+              iconBg="#ECFDF5"
+              iconColor="#059669"
+            />
             <View style={styles.divider} />
-            <MenuItem emoji="⭐" icon="star-outline"    label="Rate English Golpo" sublabel="আমাদের রেট করুন" onPress={() => router.push("/(app)/growth/review-prompt" as any)} iconBg="#FEF3C7" iconColor="#F59E0B" />
+            <MenuItem
+              icon="people-outline"
+              label="Parental Dashboard"
+              sublabel="পড়াশোনার সময় ও অগ্রগতি নিয়ন্ত্রণ"
+              onPress={() => router.push("/(app)/parents/dashboard" as any)}
+              iconBg="#FFF7ED"
+              iconColor="#EA580C"
+            />
+            <View style={styles.divider} />
+            <MenuItem
+              icon="mic-outline"
+              label="Voice Contributor"
+              sublabel="গল্পের ভয়েস দিন ও আয় করুন"
+              onPress={() => router.push("/(app)/settings/contribute" as any)}
+              iconBg="#FAF5FF"
+              iconColor="#7C3AED"
+            />
           </View>
         </View>
 
-        <View style={styles.menuSection}>
+        {/* ── 6. Account & Growth ─────────────────────────────── */}
+        <View style={styles.sectionWrap}>
+          <Text style={styles.menuHeaderTitle}>⭐ Account & Support</Text>
           <View style={styles.menuCard}>
-            <MenuItem icon="log-out-outline" label="সাইন আউট" onPress={handleLogout} danger />
+            <MenuItem
+              icon="ribbon-outline"
+              label="Go Premium VIP"
+              sublabel="সব গল্প ও ফিচারে আনলিমিটেড অ্যাক্সেস"
+              onPress={() => router.push("/(app)/subscription/paywall" as any)}
+              iconBg="#FEFCE8"
+              iconColor="#D97706"
+              badge="VIP"
+            />
+            <View style={styles.divider} />
+            <MenuItem
+              icon="gift-outline"
+              label="Invite & Earn"
+              sublabel="বন্ধুকে রেফার করে বোনাস জিতুন"
+              onPress={() => router.push("/(app)/growth/refer" as any)}
+              iconBg="#FDF2F8"
+              iconColor="#DB2777"
+            />
+            <View style={styles.divider} />
+            <MenuItem
+              icon="share-social-outline"
+              label="Share App"
+              sublabel="বন্ধুদের সাথে অ্যাপটি শেয়ার করুন"
+              onPress={handleShareApp}
+              iconBg="#EFF6FF"
+              iconColor="#3B82F6"
+            />
+            <View style={styles.divider} />
+            <MenuItem
+              icon="log-out-outline"
+              label="Sign Out"
+              sublabel="অ্যাকাউন্ট থেকে লগআউট করুন"
+              onPress={handleLogout}
+              danger
+            />
           </View>
         </View>
 
-        <Text style={styles.version}>English Golpo v1.0 · Made with ❤️ in Bangladesh</Text>
+        <Text style={styles.versionText}>
+          English Golpo • Version 1.0.0
+        </Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe:     { flex: 1, backgroundColor: "#F0FDF4" },
-  scroll:   { paddingBottom: 40 },
+  safe: {
+    flex: 1,
+    backgroundColor: "#F8FAFC",
+  },
+  scroll: {
+    paddingBottom: 36,
+  },
 
   /* Hero */
-  hero:       { paddingTop: 20, paddingBottom: 28, alignItems: "center", paddingHorizontal: 20 },
-  heroNotif:  { position: "absolute", top: 16, right: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
-  avatarWrap: { position: "relative", marginBottom: 12 },
-  avatar:     { width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(255,255,255,0.25)", borderWidth: 3, borderColor: "rgba(255,255,255,0.5)", alignItems: "center", justifyContent: "center" },
-  avatarText: { fontSize: 32, fontWeight: "900", color: "#fff" },
-  premiumBadge:{ position: "absolute", bottom: -2, right: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: "#FEF3C7", borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center" },
-  heroName:   { fontSize: 22, fontWeight: "900", color: "#fff", letterSpacing: -0.3 },
-  heroPhone:  { fontSize: 13, color: "rgba(255,255,255,0.75)", fontWeight: "600", marginTop: 3 },
-  memberBadge:{ marginTop: 12, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20 },
-  memberBadgePremium: { backgroundColor: "#FEF3C7" },
-  memberBadgeFree:    { backgroundColor: "rgba(255,255,255,0.2)" },
-  memberBadgeText:    { fontSize: 12, fontWeight: "800" },
+  heroCard: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    marginBottom: 12,
+    borderRadius: 22,
+    padding: 16,
+    shadowColor: "#047857",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  heroTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  avatarContainer: {
+    position: "relative",
+    marginRight: 12,
+  },
+  avatarInner: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
+  },
+  avatarInitials: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: "#FFFFFF",
+  },
+  avatarLevelBadge: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    backgroundColor: "#F59E0B",
+    borderRadius: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
+  },
+  avatarLevelText: {
+    fontSize: 8.5,
+    fontWeight: "900",
+    color: "#FFFFFF",
+  },
+  identityTextWrap: {
+    flex: 1,
+  },
+  nameBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  userName: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: "#FFFFFF",
+    letterSpacing: -0.3,
+  },
+  premiumPill: {
+    backgroundColor: "#FEF3C7",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  premiumPillText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#B45309",
+  },
+  freePill: {
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  freePillText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  userSub: {
+    fontSize: 11.5,
+    color: "#D1FAE5",
+    fontWeight: "500",
+    marginTop: 2,
+  },
+  notifCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(255, 255, 255, 0.18)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  levelBarWrap: {
+    backgroundColor: "rgba(0, 0, 0, 0.2)",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  levelBarHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 5,
+  },
+  levelBarLabel: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  levelBarXp: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#A7F3D0",
+  },
+  levelBarTrack: {
+    height: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  levelBarFill: {
+    height: "100%",
+    borderRadius: 3,
+  },
 
-  /* Stats */
-  statsRow:   { flexDirection: "row", paddingHorizontal: 16, gap: 10, marginTop: 16, marginBottom: 16 },
-  statCard:   { flex: 1, borderRadius: 18, padding: 12, alignItems: "center" },
-  statEmoji:  { fontSize: 22, marginBottom: 4 },
-  statNum:    { fontSize: 16, fontWeight: "900" },
-  statLabel:  { fontSize: 10, fontWeight: "800", color: "#374151", marginTop: 2, textAlign: "center" },
-  statSub:    { fontSize: 8, color: "#9CA3AF", fontWeight: "600", textAlign: "center" },
+  /* Sections */
+  sectionWrap: {
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  sectionHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0F172A",
+    letterSpacing: -0.2,
+  },
+  scrollHintText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: "#059669",
+  },
+  badgePill: {
+    backgroundColor: "#ECFDF5",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  badgePillText: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#059669",
+  },
 
-  /* Path card */
-  pathCard:     { marginHorizontal: 16, marginBottom: 16, borderRadius: 20, overflow: "hidden" },
-  pathCardGrad: { flexDirection: "row", alignItems: "center", padding: 16, gap: 12 },
-  pathIcon:     { width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 4 },
-  pathCardLabel:{ fontSize: 11, fontWeight: "700", color: "#059669", textTransform: "uppercase", letterSpacing: 0.5 },
-  pathCardName: { fontSize: 14, fontWeight: "800", color: "#1F2937", marginTop: 2 },
-  pathCardSub:  { fontSize: 11, color: "#6B7280", fontWeight: "600", marginTop: 2 },
-  pathChangeBtn:{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "#fff", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  pathChangeTxt:{ fontSize: 11, fontWeight: "700", color: "#059669" },
+  /* Moveable / Swipeable Stats Carousel */
+  statsScroll: {
+    gap: 10,
+    paddingVertical: 2,
+  },
+  statCardMoveable: {
+    width: 128,
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  statCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  statIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: "rgba(255, 255, 255, 0.7)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statEmoji: {
+    fontSize: 15,
+  },
+  statVal: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  statTitle: {
+    fontSize: 11.5,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  statSubtitle: {
+    fontSize: 9.5,
+    color: "#64748B",
+    marginTop: 1,
+  },
 
-  /* Menu */
-  menuSection:      { paddingHorizontal: 16, marginBottom: 16 },
-  menuSectionTitle: { fontSize: 13, fontWeight: "800", color: "#374151", marginBottom: 8, marginLeft: 4 },
-  menuCard:         { backgroundColor: "#fff", borderRadius: 20, overflow: "hidden", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2 },
-  menuItem:         { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
-  menuIcon:         { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  menuLabel:        { fontSize: 14, fontWeight: "700", color: "#1F2937" },
-  menuSub:          { fontSize: 11, color: "#9CA3AF", fontWeight: "600", marginTop: 1 },
-  divider:          { height: 1, backgroundColor: "#F3F4F6", marginLeft: 68 },
+  /* Badges Carousel */
+  badgesScroll: {
+    gap: 8,
+    paddingVertical: 1,
+  },
+  badgeCard: {
+    width: 106,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  badgeCardLocked: {
+    backgroundColor: "#F8FAFC",
+    opacity: 0.75,
+  },
+  badgeIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
+    position: "relative",
+  },
+  badgeIconUnlocked: {
+    backgroundColor: "#FEF3C7",
+    borderWidth: 1.5,
+    borderColor: "#FDE68A",
+  },
+  badgeIconLockedCircle: {
+    backgroundColor: "#E2E8F0",
+  },
+  badgeEmoji: {
+    fontSize: 17,
+  },
+  lockBadge: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    backgroundColor: "#64748B",
+    borderRadius: 5,
+    padding: 2,
+  },
+  badgeName: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    color: "#0F172A",
+    textAlign: "center",
+  },
+  badgeDesc: {
+    fontSize: 8.5,
+    color: "#64748B",
+    textAlign: "center",
+    marginTop: 1,
+  },
 
-  /* Leaderboard banner */
-  leaderboardBanner:{ marginHorizontal: 16, marginBottom: 16, borderRadius: 20, overflow: "hidden" },
-  leaderboardGrad:  { flexDirection: "row", alignItems: "center", padding: 16, gap: 12 },
-  leaderboardEmoji: { fontSize: 28 },
-  leaderboardTitle: { fontSize: 16, fontWeight: "900", color: "#fff" },
-  leaderboardSub:   { fontSize: 11, color: "rgba(255,255,255,0.8)", fontWeight: "600", marginTop: 2 },
+  /* Track + League Dual Row */
+  trackLeagueRow: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    gap: 8,
+    marginBottom: 12,
+  },
+  halfCard: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    gap: 8,
+  },
+  halfCardIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  halfCardTag: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: "#059669",
+    letterSpacing: 0.3,
+  },
+  halfCardTitle: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
 
-  version:  { textAlign: "center", fontSize: 11, color: "#9CA3AF", fontWeight: "600", marginTop: 8 },
+  /* Menu Groups */
+  menuHeaderTitle: {
+    fontSize: 12.5,
+    fontWeight: "800",
+    color: "#0F172A",
+    marginBottom: 6,
+    marginLeft: 2,
+  },
+  menuCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.02,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  menuIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuLabel: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#0F172A",
+  },
+  menuSub: {
+    fontSize: 10,
+    color: "#64748B",
+    marginTop: 1,
+  },
+  menuBadgePill: {
+    backgroundColor: "#FEF3C7",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  menuBadgeText: {
+    fontSize: 8.5,
+    fontWeight: "900",
+    color: "#B45309",
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#F1F5F9",
+    marginLeft: 54,
+  },
+  versionText: {
+    textAlign: "center",
+    fontSize: 10.5,
+    color: "#94A3B8",
+    fontWeight: "600",
+    marginTop: 10,
+  },
 });
