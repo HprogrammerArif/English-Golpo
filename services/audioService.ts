@@ -1,5 +1,5 @@
 // services/audioService.ts
-let AudioModule: typeof import('expo-av').Audio | null = null;
+let AudioModule: any = null;
 try {
   AudioModule = require('expo-av').Audio;
 } catch {

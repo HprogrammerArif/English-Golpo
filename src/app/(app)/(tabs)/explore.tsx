@@ -1,25 +1,35 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import {
-  View, Text, TextInput, FlatList, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Image,
+  View,
+  Text,
+  TextInput,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
 import { useAppSelector } from "@/redux/hooks";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 import { useGetStoriesQuery } from "@/redux/api/storyApi";
 import { useRouter } from "expo-router";
 
+const STORIES_THUMB = require("@/assets/images/onboarding/stories_hero.png");
+const AUDIO_THUMB = require("@/assets/images/onboarding/audio_hero.png");
+
 const LEVELS = [
-  { id: 0, label: "সব", en: "All" },
-  { id: 1, label: "Beginner", en: "Beginner" },
-  { id: 2, label: "Elementary", en: "Elementary" },
-  { id: 3, label: "Intermediate", en: "Intermediate" },
-  { id: 4, label: "Advanced", en: "Advanced" },
+  { id: 0, label: "All Stories", labelBn: "সব গল্প" },
+  { id: 1, label: "Kids Phonics", labelBn: "লেভেল ১ (সহজ)" },
+  { id: 2, label: "Elementary", labelBn: "লেভেল ২ (গল্প)" },
+  { id: 3, label: "Intermediate", labelBn: "লেভেল ৩ (স্কুল)" },
+  { id: 4, label: "Advanced", labelBn: "লেভেল ৪ (উচ্চতর)" },
 ];
 
-const LEVEL_COLORS = ["#10B981", "#3B82F6", "#8B5CF6", "#F59E0B", "#EF4444"];
+const LEVEL_COLORS = ["#10B981", "#059669", "#2563EB", "#7C3AED", "#D97706"];
 
 const STORY_THUMB_COLORS = [
   ["#D1FAE5", "#059669"],
@@ -35,7 +45,7 @@ export default function ExploreScreen() {
   const [query, setQuery] = useState("");
   const [activeLevel, setActiveLevel] = useState(0);
 
-  const { data: stories, isLoading, error, refetch } = useGetStoriesQuery({
+  const { data: stories, isLoading, error, refetch, isFetching } = useGetStoriesQuery({
     path: user?.learningPath || "KIDS",
   });
 
@@ -44,105 +54,120 @@ export default function ExploreScreen() {
   const handleStoryPress = (story: any) => {
     const isLocked = story.isPremium && !isPremiumUser;
     if (isLocked) {
-      router.push({ pathname: "/(app)/subscription/paywall", params: { storyId: story.id } } as any);
+      router.push({
+        pathname: "/(app)/subscription/paywall",
+        params: { storyId: story.id },
+      } as any);
     } else {
-      router.push(`/(app)/stories/${story.id}`);
+      router.push(`/(app)/stories/${story.id}` as any);
     }
   };
 
   const storyList = Array.isArray(stories)
     ? stories
-    : (stories && typeof stories === "object" && "stories" in (stories as any) && Array.isArray((stories as any).stories))
-      ? (stories as any).stories
-      : [];
+    : stories && typeof stories === "object" && "stories" in (stories as any) && Array.isArray((stories as any).stories)
+    ? (stories as any).stories
+    : [];
 
   const filteredStories = storyList.filter((story: any) => {
     const matchesSearch =
       query === "" ||
-      story.title.toLowerCase().includes(query.toLowerCase()) ||
-      story.titleBn.toLowerCase().includes(query.toLowerCase());
+      (story.title && story.title.toLowerCase().includes(query.toLowerCase())) ||
+      (story.titleBn && story.titleBn.toLowerCase().includes(query.toLowerCase()));
     const matchesLevel = activeLevel === 0 || story.level === activeLevel;
     return matchesSearch && matchesLevel;
   });
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={["top"]}>
       {/* ── Header ─────────────────────────────────────────── */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View>
-            <Text style={styles.heading}>গল্প পড়ুন 📚</Text>
-            <Text style={styles.headingSub}>Stories — {storyList.length} available</Text>
+            <Text style={styles.heading}>Story Library 📚</Text>
+            <Text style={styles.headingSub}>
+              গল্প পড়ুন ও অডিও শুনুন ({storyList.length} stories available)
+            </Text>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity style={styles.headerBtn} onPress={() => refetch()}>
-              <Ionicons name="refresh" size={18} color="#10B981" />
+            <TouchableOpacity
+              style={styles.headerBtn}
+              onPress={() => refetch()}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="refresh" size={17} color="#059669" />
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.headerBtn, { backgroundColor: "#D1FAE5" }]}
+              style={[styles.headerBtn, { backgroundColor: "#ECFDF5" }]}
               onPress={() => router.push("/(app)/stories/download-manager" as any)}
+              activeOpacity={0.7}
             >
-              <Ionicons name="download-outline" size={18} color="#059669" />
+              <Ionicons name="download-outline" size={17} color="#059669" />
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Search */}
+        {/* Search Bar */}
         <View style={styles.searchRow}>
-          <Ionicons name="search-outline" size={18} color="#9CA3AF" />
+          <Ionicons name="search-outline" size={18} color="#94A3B8" />
           <TextInput
             style={styles.searchInput}
-            placeholder="গল্প খুঁজুন... (Search stories)"
-            placeholderTextColor="#9CA3AF"
+            placeholder="Search stories by name or keyword..."
+            placeholderTextColor="#94A3B8"
             value={query}
             onChangeText={setQuery}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
+            underlineColorAndroid="transparent"
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery("")}>
-              <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+            <TouchableOpacity onPress={() => setQuery("")} activeOpacity={0.7}>
+              <Ionicons name="close-circle" size={18} color="#94A3B8" />
             </TouchableOpacity>
           )}
         </View>
 
-        {/* Level filter chips */}
+        {/* Level Filter Chips */}
         <FlatList
           data={LEVELS}
           horizontal
           showsHorizontalScrollIndicator={false}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.chips}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[
-                styles.chip,
-                activeLevel === item.id && { backgroundColor: LEVEL_COLORS[item.id] },
-              ]}
-              onPress={() => setActiveLevel(item.id)}
-            >
-              <Text style={[styles.chipText, activeLevel === item.id && styles.chipTextActive]}>
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          )}
+          renderItem={({ item }) => {
+            const isActive = activeLevel === item.id;
+            return (
+              <TouchableOpacity
+                style={[
+                  styles.chip,
+                  isActive && { backgroundColor: LEVEL_COLORS[item.id] },
+                ]}
+                onPress={() => setActiveLevel(item.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          }}
         />
       </View>
 
-      {/* ── Story List ──────────────────────────────────────── */}
+      {/* ── Story Grid / List ──────────────────────────────── */}
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color="#10B981" />
-          <Text style={styles.loadingText}>গল্প লোড হচ্ছে...</Text>
+          <Text style={styles.loadingText}>Loading curated stories...</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <Text style={{ fontSize: 48, marginBottom: 12 }}>😕</Text>
-          <Text style={styles.errorText}>গল্প লোড করতে সমস্যা হয়েছে</Text>
-          <Text style={styles.errorSub}>Check database seeding status</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={() => refetch()}>
-            <Text style={styles.retryText}>আবার চেষ্টা করুন</Text>
+          <Ionicons name="cloud-offline-outline" size={48} color="#94A3B8" />
+          <Text style={styles.errorText}>Could not load stories</Text>
+          <Text style={styles.errorSub}>Please check your connection and retry</Text>
+          <TouchableOpacity style={styles.retryBtn} onPress={() => refetch()} activeOpacity={0.8}>
+            <Text style={styles.retryText}>Retry</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -151,16 +176,28 @@ export default function ExploreScreen() {
           keyExtractor={(item: any) => item.id}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isFetching && !isLoading}
+              onRefresh={refetch}
+              colors={["#10B981"]}
+            />
+          }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={{ fontSize: 56, marginBottom: 12 }}>📭</Text>
-              <Text style={styles.emptyTitle}>কোনো গল্প পাওয়া যায়নি</Text>
-              <Text style={styles.emptySub}>Try a different level or search term</Text>
+              <Ionicons name="book-outline" size={48} color="#94A3B8" />
+              <Text style={styles.emptyTitle}>No Stories Found</Text>
+              <Text style={styles.emptySub}>
+                Try adjusting your search query or level filter.
+              </Text>
             </View>
           }
           renderItem={({ item, index }: any) => {
             const isLocked = item.isPremium && !isPremiumUser;
             const thumbColors = STORY_THUMB_COLORS[index % STORY_THUMB_COLORS.length];
+            const durationMin = item.durationSeconds
+              ? Math.round(item.durationSeconds / 60)
+              : 3;
 
             return (
               <TouchableOpacity
@@ -168,40 +205,50 @@ export default function ExploreScreen() {
                 activeOpacity={0.88}
                 style={styles.storyCard}
               >
-                {/* Thumb */}
-                <LinearGradient
-                  colors={thumbColors as any}
-                  style={styles.thumb}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  {item.illustrationUrl ? (
-                    <Image
-                      source={{ uri: item.illustrationUrl }}
-                      style={StyleSheet.absoluteFill}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <Text style={{ fontSize: 32 }}>📖</Text>
-                  )}
+                {/* Story Image / Cover Thumbnail */}
+                <View style={styles.thumbWrapper}>
+                  <Image
+                    source={
+                      item.illustrationUrl
+                        ? { uri: item.illustrationUrl }
+                        : index % 2 === 0
+                        ? STORIES_THUMB
+                        : AUDIO_THUMB
+                    }
+                    style={styles.thumbImage}
+                    contentFit="cover"
+                    transition={200}
+                  />
+                  <LinearGradient
+                    colors={["transparent", "rgba(0,0,0,0.6)"]}
+                    style={styles.thumbGradient}
+                  />
+
+                  {/* Level Tag Overlay */}
+                  <View style={styles.thumbLevelTag}>
+                    <Text style={styles.thumbLevelText}>Lv. {item.level || 1}</Text>
+                  </View>
+
+                  {/* Audio Pill */}
+                  <View style={styles.thumbAudioPill}>
+                    <Ionicons name="volume-medium" size={10} color="#FFFFFF" />
+                    <Text style={styles.thumbAudioText}>{durationMin}m</Text>
+                  </View>
+
                   {isLocked && (
                     <View style={styles.lockOverlay}>
-                      <Ionicons name="lock-closed" size={20} color="#fff" />
+                      <Ionicons name="lock-closed" size={20} color="#FFFFFF" />
                     </View>
                   )}
-                </LinearGradient>
+                </View>
 
-                {/* Info */}
+                {/* Story Info */}
                 <View style={styles.storyInfo}>
                   <View style={styles.storyBadgeRow}>
-                    <View style={[styles.levelBadge, { backgroundColor: thumbColors[0] }]}>
-                      <Text style={[styles.levelBadgeText, { color: thumbColors[1] }]}>
-                        Level {item.level}
-                      </Text>
-                    </View>
                     {item.isPremium && (
                       <View style={styles.premiumTag}>
-                        <Text style={styles.premiumTagText}>👑 Premium</Text>
+                        <Ionicons name="sparkles" size={9} color="#B45309" />
+                        <Text style={styles.premiumTagText}>PREMIUM</Text>
                       </View>
                     )}
                     {item.nctbClass && (
@@ -211,28 +258,41 @@ export default function ExploreScreen() {
                     )}
                   </View>
 
-                  <Text style={styles.storyTitle} numberOfLines={1}>{item.title}</Text>
-                  <Text style={styles.storyTitleBn} numberOfLines={1}>{item.titleBn}</Text>
+                  <Text style={styles.storyTitle} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  <Text style={styles.storyTitleBn} numberOfLines={1}>
+                    {item.titleBn || "বাংলা অর্থ ও ব্যাখ্যা"}
+                  </Text>
 
                   <View style={styles.storyMeta}>
                     <View style={styles.metaItem}>
-                      <Ionicons name="time-outline" size={11} color="#9CA3AF" />
-                      <Text style={styles.metaText}>{Math.round(item.durationSeconds / 60)} মিনিট</Text>
+                      <Ionicons name="flash-outline" size={11} color="#059669" />
+                      <Text style={[styles.metaText, { color: "#059669", fontWeight: "700" }]}>
+                        +25 XP
+                      </Text>
                     </View>
                     <View style={styles.metaItem}>
-                      <Ionicons name="text-outline" size={11} color="#9CA3AF" />
-                      <Text style={styles.metaText}>{item.wordCount} words</Text>
+                      <Ionicons name="text-outline" size={11} color="#64748B" />
+                      <Text style={styles.metaText}>{item.wordCount || 120} words</Text>
                     </View>
                   </View>
                 </View>
 
-                {/* Arrow */}
+                {/* Right Action Chevron */}
                 <View style={styles.arrowWrap}>
-                  <Ionicons
-                    name={isLocked ? "lock-closed" : "chevron-forward"}
-                    size={18}
-                    color={isLocked ? "#F59E0B" : "#10B981"}
-                  />
+                  <View
+                    style={[
+                      styles.arrowCircle,
+                      isLocked && { backgroundColor: "#FEF3C7" },
+                    ]}
+                  >
+                    <Ionicons
+                      name={isLocked ? "lock-closed" : "play"}
+                      size={13}
+                      color={isLocked ? "#D97706" : "#059669"}
+                    />
+                  </View>
                 </View>
               </TouchableOpacity>
             );
@@ -244,54 +304,282 @@ export default function ExploreScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F0FDF4" },
-
-  header: { backgroundColor: "#fff", paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: "#E7F9EE" },
-  headerTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 },
-  heading: { fontSize: 22, fontWeight: "900", color: "#111827" },
-  headingSub: { fontSize: 12, color: "#6B7280", fontWeight: "600", marginTop: 2 },
-  headerActions: { flexDirection: "row", gap: 8 },
-  headerBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#F3F4F6", alignItems: "center", justifyContent: "center" },
-
-  searchRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#F3F4F6", borderRadius: 16, paddingHorizontal: 14, height: 46, gap: 8, marginBottom: 14 },
-  searchInput: { flex: 1, fontSize: 14, color: "#111827", fontWeight: "500" },
-
-  chips: { gap: 8, paddingBottom: 12 },
-  chip: { paddingHorizontal: 16, height: 32, borderRadius: 16, backgroundColor: "#F3F4F6", justifyContent: "center" },
-  chipText: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
-  chipTextActive: { color: "#fff" },
-
-  list: { padding: 16, paddingBottom: 48 },
-
-  storyCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#fff", borderRadius: 20, marginBottom: 12, overflow: "hidden", shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2 },
-  thumb: { width: 88, height: 88, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  lockOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
-
-  storyInfo: { flex: 1, paddingVertical: 12, paddingHorizontal: 12 },
-  storyBadgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginBottom: 4 },
-  levelBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8 },
-  levelBadgeText: { fontSize: 9, fontWeight: "800" },
-  premiumTag: { backgroundColor: "#FEF3C7", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 },
-  premiumTagText: { fontSize: 9, fontWeight: "800", color: "#92400E" },
-  nctbTag: { backgroundColor: "#EDE9FE", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 },
-  nctbTagText: { fontSize: 9, fontWeight: "800", color: "#5B21B6" },
-
-  storyTitle: { fontSize: 14, fontWeight: "800", color: "#111827" },
-  storyTitleBn: { fontSize: 11, fontWeight: "600", color: "#6B7280", marginTop: 1 },
-  storyMeta: { flexDirection: "row", gap: 10, marginTop: 6 },
-  metaItem: { flexDirection: "row", alignItems: "center", gap: 3 },
-  metaText: { fontSize: 10, color: "#9CA3AF", fontWeight: "600" },
-
-  arrowWrap: { paddingRight: 14 },
-
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32 },
-  loadingText: { marginTop: 12, color: "#6B7280", fontWeight: "600" },
-  errorText: { fontSize: 16, fontWeight: "800", color: "#1F2937", textAlign: "center" },
-  errorSub: { fontSize: 12, color: "#9CA3AF", marginTop: 4, marginBottom: 16, textAlign: "center" },
-  retryBtn: { backgroundColor: "#10B981", paddingHorizontal: 24, paddingVertical: 10, borderRadius: 20 },
-  retryText: { color: "#fff", fontWeight: "800", fontSize: 14 },
-
-  empty: { alignItems: "center", paddingTop: 48 },
-  emptyTitle: { fontSize: 16, fontWeight: "800", color: "#374151" },
-  emptySub: { fontSize: 12, color: "#9CA3AF", fontWeight: "600", marginTop: 4 },
+  safe: {
+    flex: 1,
+    backgroundColor: "#F8FAFC",
+  },
+  header: {
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F5F9",
+  },
+  headerTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 10,
+  },
+  heading: {
+    fontSize: 22,
+    fontWeight: "900",
+    color: "#0F172A",
+    letterSpacing: -0.3,
+  },
+  headingSub: {
+    fontSize: 12,
+    color: "#64748B",
+    fontWeight: "600",
+    marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  headerBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F1F5F9",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 42,
+    gap: 8,
+    marginBottom: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    color: "#0F172A",
+    fontWeight: "500",
+    paddingVertical: 0,
+  },
+  chips: {
+    gap: 8,
+    paddingBottom: 8,
+  },
+  chip: {
+    paddingHorizontal: 14,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chipText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#64748B",
+  },
+  chipTextActive: {
+    color: "#FFFFFF",
+  },
+  list: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  storyCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    marginBottom: 10,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  thumbWrapper: {
+    width: 86,
+    height: 86,
+    position: "relative",
+    overflow: "hidden",
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
+  thumbGradient: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  thumbLevelTag: {
+    position: "absolute",
+    top: 6,
+    left: 6,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  thumbLevelText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  thumbAudioPill: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+    backgroundColor: "rgba(5, 150, 105, 0.9)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  thumbAudioText: {
+    fontSize: 9,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  lockOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  storyInfo: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  storyBadgeRow: {
+    flexDirection: "row",
+    gap: 4,
+    marginBottom: 3,
+  },
+  premiumTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    backgroundColor: "#FEF3C7",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  premiumTagText: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: "#B45309",
+  },
+  nctbTag: {
+    backgroundColor: "#EDE9FE",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  nctbTagText: {
+    fontSize: 8.5,
+    fontWeight: "800",
+    color: "#6D28D9",
+  },
+  storyTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#0F172A",
+  },
+  storyTitleBn: {
+    fontSize: 11.5,
+    fontWeight: "500",
+    color: "#64748B",
+    marginTop: 1,
+  },
+  storyMeta: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 6,
+  },
+  metaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  metaText: {
+    fontSize: 10.5,
+    color: "#64748B",
+    fontWeight: "600",
+  },
+  arrowWrap: {
+    paddingRight: 12,
+  },
+  arrowCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#ECFDF5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+  },
+  loadingText: {
+    marginTop: 10,
+    color: "#64748B",
+    fontWeight: "600",
+    fontSize: 13,
+  },
+  errorText: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: "#1E293B",
+    marginTop: 10,
+  },
+  errorSub: {
+    fontSize: 12,
+    color: "#64748B",
+    marginTop: 2,
+    marginBottom: 14,
+  },
+  retryBtn: {
+    backgroundColor: "#059669",
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 16,
+  },
+  retryText: {
+    color: "#FFFFFF",
+    fontWeight: "800",
+    fontSize: 13,
+  },
+  empty: {
+    alignItems: "center",
+    paddingTop: 48,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#334155",
+    marginTop: 10,
+  },
+  emptySub: {
+    fontSize: 12,
+    color: "#64748B",
+    marginTop: 3,
+  },
 });

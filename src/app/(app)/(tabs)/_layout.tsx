@@ -3,13 +3,7 @@ import { Platform, StyleSheet } from "react-native";
 import { TabBarIcon } from "@/components/TabBarIcon";
 
 /**
- * Tab Navigator — 5 tabs: Home, Stories, Practice, Video, Me
- *
- * Navigation design decisions:
- * - Leaderboard moved INTO Profile/Me tab (as a scrollable section)
- * - Notifications icon stays in Home header
- * - Video tab added for English-learning video content (kids + students)
- * - leaderboard screen hidden from tab bar (href: null) but still accessible
+ * Tab Navigator — 5 tabs: Home, Stories, Practice, Videos, Profile
  */
 export default function TabLayout() {
   return (
@@ -22,6 +16,7 @@ export default function TabLayout() {
         tabBarItemStyle: styles.tabItem,
       }}
     >
+      {/* 1. Home */}
       <Tabs.Screen
         name="index"
         options={{
@@ -36,6 +31,8 @@ export default function TabLayout() {
           ),
         }}
       />
+
+      {/* 2. Stories Library */}
       <Tabs.Screen
         name="explore"
         options={{
@@ -50,6 +47,8 @@ export default function TabLayout() {
           ),
         }}
       />
+
+      {/* 3. AI Practice Hub (Center Focus) */}
       <Tabs.Screen
         name="practice"
         options={{
@@ -64,6 +63,8 @@ export default function TabLayout() {
           ),
         }}
       />
+
+      {/* 4. Videos */}
       <Tabs.Screen
         name="video"
         options={{
@@ -78,21 +79,24 @@ export default function TabLayout() {
           ),
         }}
       />
-      {/* Leaderboard hidden from tab bar — embedded inside Profile screen */}
+
+      {/* Leaderboard (Accessible from Home / Profile) */}
       <Tabs.Screen
         name="leaderboard"
         options={{ href: null }}
       />
+
+      {/* 5. Profile */}
       <Tabs.Screen
         name="profile"
         options={{
-          title: "Me",
+          title: "Profile",
           tabBarIcon: ({ focused }) => (
             <TabBarIcon
               focused={focused}
               iconName="person-outline"
               iconNameFocused="person"
-              label="Me"
+              label="Profile"
             />
           ),
         }}
@@ -103,17 +107,25 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabBar: {
-    height: Platform.OS === "ios" ? 88 : 72,
-    paddingBottom: Platform.OS === "ios" ? 20 : 6,
-    paddingTop: 8,
+    height: Platform.OS === "ios" ? 90 : 72,
+    paddingBottom: Platform.OS === "ios" ? 18 : 6,
+    paddingTop: 6,
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
-    borderTopColor: "#F0FDF4",
-    elevation: 12,
-    shadowColor: "#10B981",
-    shadowOffset: { width: 0, height: -3 },
+    borderTopColor: "#F1F5F9",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    position: "relative",
+    shadowColor: "#059669",
+    shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
+    elevation: 12,
   },
-  tabItem: { padding: 0 },
+  tabItem: {
+    padding: 0,
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

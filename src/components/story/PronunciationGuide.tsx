@@ -30,7 +30,7 @@ export const PronunciationGuide: React.FC<PronunciationGuideProps> = ({ phrase, 
         Toast.show({ type: 'error', text1: 'Mic permission denied or audio configuration failed.' });
         return;
       }
-      await setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true } as any);
       await recorder.prepareToRecordAsync();
       recorder.record();
       setIsRecording(true);

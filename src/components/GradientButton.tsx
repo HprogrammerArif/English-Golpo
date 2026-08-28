@@ -1,12 +1,26 @@
-import { TouchableOpacity, Text, ActivityIndicator, View, StyleSheet } from "react-native";
+import React from "react";
+import {
+  TouchableOpacity,
+  Text,
+  ActivityIndicator,
+  View,
+  StyleSheet,
+  ViewStyle,
+  TextStyle,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
 interface GradientButtonProps {
   title: string;
   onPress: () => void;
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
   disabled?: boolean;
-  variant?: "primary" | "outline" | "ghost";
+  variant?: "primary" | "secondary" | "outline" | "ghost";
+  style?: ViewStyle;
+  textStyle?: TextStyle;
+  colors?: readonly [string, string, ...string[]];
 }
 
 export function GradientButton({
@@ -14,66 +28,123 @@ export function GradientButton({
   onPress,
   isLoading = false,
   leftIcon,
+  rightIcon,
   disabled = false,
   variant = "primary",
+  style,
+  textStyle,
+  colors,
 }: GradientButtonProps) {
   const isDisabled = isLoading || disabled;
+
+  const defaultPrimaryColors = ["#10B981", "#059669"] as const;
+  const defaultSecondaryColors = ["#F59E0B", "#D97706"] as const;
+
+  const gradientColors =
+    colors ?? (variant === "secondary" ? defaultSecondaryColors : defaultPrimaryColors);
+
+  if (variant === "outline" || variant === "ghost") {
+    return (
+      <TouchableOpacity
+        onPress={onPress}
+        disabled={isDisabled}
+        activeOpacity={0.8}
+        style={[
+          styles.btnBase,
+          variant === "outline" ? styles.outline : styles.ghost,
+          isDisabled && styles.disabled,
+          style,
+        ]}
+      >
+        {leftIcon && !isLoading && <View style={styles.leftIconWrap}>{leftIcon}</View>}
+        {isLoading ? (
+          <ActivityIndicator size="small" color="#10B981" />
+        ) : (
+          <Text style={[styles.text, styles.textOutline, textStyle]}>{title}</Text>
+        )}
+        {rightIcon && !isLoading && <View style={styles.rightIconWrap}>{rightIcon}</View>}
+      </TouchableOpacity>
+    );
+  }
 
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={isDisabled}
-      activeOpacity={0.82}
-      style={[
-        styles.btn,
-        variant === "primary" && styles.primary,
-        variant === "outline" && styles.outline,
-        variant === "ghost" && styles.ghost,
-        isDisabled && styles.disabled,
-      ]}
+      activeOpacity={0.88}
+      style={[styles.btnWrapper, isDisabled && styles.disabled, style]}
     >
-      {leftIcon && !isLoading && <View style={styles.iconWrap}>{leftIcon}</View>}
-      {isLoading ? (
-        <ActivityIndicator size="small" color={variant === "primary" ? "#fff" : "#2B7FFF"} />
-      ) : (
-        <Text
-          style={[
-            styles.text,
-            variant === "outline" && styles.textOutline,
-            variant === "ghost" && styles.textGhost,
-          ]}
-        >
-          {title}
-        </Text>
-      )}
+      <LinearGradient
+        colors={gradientColors}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0.9 }}
+        style={styles.gradientContainer}
+      >
+        {leftIcon && !isLoading && <View style={styles.leftIconWrap}>{leftIcon}</View>}
+        {isLoading ? (
+          <ActivityIndicator size="small" color="#FFFFFF" />
+        ) : (
+          <Text style={[styles.text, textStyle]}>{title}</Text>
+        )}
+        {rightIcon && !isLoading && <View style={styles.rightIconWrap}>{rightIcon}</View>}
+      </LinearGradient>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  btn: {
+  btnWrapper: {
     width: "100%",
-    height: 52,
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: "#059669",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  gradientContainer: {
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  btnBase: {
+    width: "100%",
+    height: 48,
     borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 16,
   },
-  primary: { backgroundColor: "#2B7FFF" },
   outline: {
     backgroundColor: "transparent",
     borderWidth: 1.5,
-    borderColor: "#2B7FFF",
+    borderColor: "#10B981",
   },
-  ghost: { backgroundColor: "transparent" },
-  disabled: { opacity: 0.55 },
-  iconWrap: { marginRight: 8 },
+  ghost: {
+    backgroundColor: "transparent",
+  },
+  disabled: {
+    opacity: 0.55,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  leftIconWrap: {
+    marginRight: 8,
+  },
+  rightIconWrap: {
+    marginLeft: 8,
+  },
   text: {
-    color: "#fff",
+    color: "#FFFFFF",
     fontWeight: "700",
     fontSize: 16,
     letterSpacing: 0.2,
   },
-  textOutline: { color: "#2B7FFF" },
-  textGhost: { color: "#2B7FFF" },
+  textOutline: {
+    color: "#10B981",
+  },
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -10,8 +10,9 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Link, router, useLocalSearchParams } from "expo-router";
-import Checkbox from "expo-checkbox";
+import { router, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import CustomInput from "@/components/CustomInput";
 import { GradientButton } from "@/components/GradientButton";
 import { useAppDispatch } from "@/redux/hooks";
@@ -19,30 +20,36 @@ import { useRegisterPhoneMutation } from "@/redux/api/authApi";
 import { setCredentials } from "@/redux/features/auth/authSlice";
 import Toast from "react-native-toast-message";
 
+const PATH_NAMES: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
+  KIDS: { label: "Kids English (4-10)", icon: "happy" },
+  TEEN: { label: "Teens & School (11-17)", icon: "school" },
+  SPOKEN: { label: "Spoken Fluency", icon: "chatbubbles" },
+  IELTS: { label: "IELTS & Career", icon: "trophy" },
+};
+
 export default function RegisterScreen() {
   const { path } = useLocalSearchParams();
-  
+
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [acceptTerms, setAcceptTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const dispatch = useAppDispatch();
   const [registerPhone] = useRegisterPhoneMutation();
 
+  const currentPathKey = ((path as string) || "KIDS").toUpperCase();
+  const pathInfo = PATH_NAMES[currentPathKey] || PATH_NAMES.KIDS;
+
   const handleRegister = async () => {
-    if (!fullName || !phone) {
-      return Alert.alert("Error", "Please fill in your name and phone number.");
+    if (!fullName.trim()) {
+      return Alert.alert("Name Required", "Please enter your name to continue.");
     }
-    if (!acceptTerms) {
-      return Alert.alert("Terms", "Please accept the Terms & Conditions to continue.");
+    if (!phone.trim() || phone.trim().length < 9) {
+      return Alert.alert("Mobile Required", "Please enter a valid mobile number.");
     }
 
     setIsLoading(true);
     try {
-      // Ensure phone contains country code, e.g. +880 for Bangladesh
       let formattedPhone = phone.trim();
       if (!formattedPhone.startsWith("+")) {
         if (formattedPhone.startsWith("0")) {
@@ -55,26 +62,29 @@ export default function RegisterScreen() {
       const response = await registerPhone({
         name: fullName.trim(),
         phone: formattedPhone,
-        email: email.trim() ? email.trim().toLowerCase() : undefined,
-        password: password.trim() ? password.trim() : undefined,
-        learningPath: (path as string) || "KIDS",
+        learningPath: currentPathKey,
       }).unwrap();
 
-      dispatch(setCredentials({
-        user: response.user,
-        token: response.token,
-        refreshToken: response.refreshToken,
-      }));
+      dispatch(
+        setCredentials({
+          user: response.user,
+          token: response.token,
+          refreshToken: response.refreshToken,
+        })
+      );
 
       Toast.show({
         type: "success",
-        text1: "Account Created! 🎉",
-        text2: `Welcome to English Golpo, ${response.user.name}!`,
+        text1: `Welcome, ${response.user.name}! 🎉`,
+        text2: "Your English learning journey starts now.",
       });
 
       router.replace("/(app)/(tabs)");
     } catch (err: any) {
-      Alert.alert("Error", err?.data?.message ?? "Registration failed. Phone number may already be in use.");
+      Alert.alert(
+        "Notice",
+        err?.data?.message ?? "This mobile number might already exist. Try signing in instead."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -82,107 +92,118 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {/* Top Header */}
+      <View style={styles.topHeader}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/welcome"))}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-back" size={20} color="#374151" />
+        </TouchableOpacity>
+
+        <View style={styles.brandBadge}>
+          <LinearGradient
+            colors={["#ECFDF5", "#D1FAE5"]}
+            style={styles.brandBadgeGradient}
+          >
+            <Ionicons name="sparkles" size={13} color="#059669" />
+            <Text style={styles.brandBadgeText}>English Golpo</Text>
+          </LinearGradient>
+        </View>
+
+        <View style={styles.emptyRight} />
+      </View>
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.container}
+          contentContainerStyle={styles.scrollContainer}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
-          <Text style={styles.heading}>Create Account</Text>
-          <Text style={styles.sub}>Join English Golpo to begin learning</Text>
+          {/* Segment Tabs */}
+          <View style={styles.tabSwitcher}>
+            <TouchableOpacity
+              style={styles.tabBtn}
+              onPress={() => router.replace("/(auth)/login")}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.tabBtnText}>Sign In</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.tabBtn, styles.tabBtnActive]} activeOpacity={0.9}>
+              <Text style={[styles.tabBtnText, styles.tabBtnTextActive]}>Create Account</Text>
+            </TouchableOpacity>
+          </View>
 
-          {/* Form */}
-          <View style={styles.form}>
-            {path && (
-              <View className="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl mb-1 flex-row justify-between items-center">
-                <Text className="text-sm font-semibold text-emerald-800">
-                  Selected Path: {path}
-                </Text>
-                <Link href="/(auth)/welcome" asChild>
-                  <TouchableOpacity>
-                    <Text className="text-xs text-emerald-600 font-bold underline">Change</Text>
-                  </TouchableOpacity>
-                </Link>
-              </View>
-            )}
+          {/* Heading */}
+          <View style={styles.headingSection}>
+            <Text style={styles.heading}>Quick Sign Up 🚀</Text>
+            <Text style={styles.subHeading}>
+              নাম ও মোবাইল নম্বর দিয়ে ১ সেকেন্ডে শুরু করুন
+            </Text>
+          </View>
 
+          {/* Minimal Path Chip */}
+          <View style={styles.pathChip}>
+            <View style={styles.pathChipLeft}>
+              <Ionicons name={pathInfo.icon} size={15} color="#059669" />
+              <Text style={styles.pathChipText}>Track: {pathInfo.label}</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => router.replace("/(auth)/welcome")}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.pathChipChange}>Change</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Minimal Form Card (Only 2 essential fields) */}
+          <View style={styles.formCard}>
             <CustomInput
-              label="Full Name"
-              placeholder="Rafi Ahmed"
+              label="Student / Your Name"
+              placeholder="e.g. Rafi Ahmed"
               value={fullName}
               onChangeText={setFullName}
               autoCapitalize="words"
               textContentType="name"
+              leftIcon="person-outline"
+              required
             />
 
             <CustomInput
-              label="Phone Number"
-              placeholder="+8801712345678"
+              label="Mobile Number"
+              placeholder="01712345678"
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
               textContentType="telephoneNumber"
+              leftIcon="call-outline"
+              required
             />
 
-            <CustomInput
-              label="Email Address (Optional)"
-              placeholder="rafi@example.com"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              textContentType="emailAddress"
-              autoCapitalize="none"
-            />
-
-            <CustomInput
-              label="Password (Optional)"
-              placeholder="Create a password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              textContentType="newPassword"
-              autoCapitalize="none"
-            />
-
-            {/* Terms */}
-            <TouchableOpacity
-              style={styles.termsRow}
-              onPress={() => setAcceptTerms(!acceptTerms)}
-              activeOpacity={0.8}
-            >
-              <Checkbox
-                value={acceptTerms}
-                onValueChange={setAcceptTerms}
-                color={acceptTerms ? "#10B981" : undefined}
-                style={styles.checkbox}
+            <View style={styles.btnWrap}>
+              <GradientButton
+                title="Start Learning Free"
+                onPress={handleRegister}
+                isLoading={isLoading}
+                rightIcon={<Ionicons name="sparkles" size={18} color="#FFFFFF" />}
               />
-              <Text style={styles.termsText}>
-                I agree to the{" "}
-                <Text style={styles.termsLink}>Terms of Service</Text>
-                {" & "}
-                <Text style={styles.termsLink}>Privacy Policy</Text>
-              </Text>
-            </TouchableOpacity>
-
-            <GradientButton
-              title="Create Account"
-              onPress={handleRegister}
-              isLoading={isLoading}
-              disabled={!acceptTerms}
-            />
-
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>Already have an account? </Text>
-              <Link href="/(auth)/login" asChild>
-                <TouchableOpacity>
-                  <Text style={styles.footerLink}>Sign In</Text>
-                </TouchableOpacity>
-              </Link>
             </View>
+
+            <Text style={styles.termsNote}>
+              By continuing, you accept our Terms of Service & Privacy Policy.
+            </Text>
+          </View>
+
+          {/* Footer Link */}
+          <View style={styles.footerRow}>
+            <Text style={styles.footerText}>Already have an account? </Text>
+            <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
+              <Text style={styles.footerLink}>Sign In</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -191,18 +212,167 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#fff" },
-  flex: { flex: 1 },
-  container: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40 },
-  heading: { fontSize: 30, fontWeight: "800", color: "#111827", marginBottom: 6, letterSpacing: -0.3 },
-  sub: { fontSize: 15, color: "#6B7280", marginBottom: 28 },
-  form: { gap: 12 },
-  termsRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 4 },
-  checkbox: { width: 18, height: 18, marginTop: 2 },
-  termsText: { flex: 1, fontSize: 13, color: "#6B7280", lineHeight: 20 },
-  termsLink: { color: "#10B981", fontWeight: "600" },
-  footer: { flexDirection: "row", justifyContent: "center", paddingTop: 4 },
-  footerText: { color: "#6B7280", fontSize: 14 },
-  footerLink: { color: "#10B981", fontWeight: "700", fontSize: 14 },
+  safe: {
+    flex: 1,
+    backgroundColor: "#FAFAFA",
+  },
+  flex: {
+    flex: 1,
+  },
+  topHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === "android" ? 10 : 6,
+    paddingBottom: 8,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "#F3F4F6",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandBadge: {
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  brandBadgeGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    gap: 5,
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+  },
+  brandBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#065F46",
+  },
+  emptyRight: {
+    width: 38,
+  },
+  scrollContainer: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 32,
+  },
+  tabSwitcher: {
+    flexDirection: "row",
+    backgroundColor: "#E5E7EB",
+    borderRadius: 14,
+    padding: 4,
+    marginBottom: 20,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabBtnActive: {
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  tabBtnText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: "#6B7280",
+  },
+  tabBtnTextActive: {
+    color: "#111827",
+    fontWeight: "700",
+  },
+  headingSection: {
+    marginBottom: 14,
+  },
+  heading: {
+    fontSize: 25,
+    fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.4,
+    marginBottom: 4,
+  },
+  subHeading: {
+    fontSize: 13.5,
+    color: "#4B5563",
+    lineHeight: 20,
+  },
+  pathChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#ECFDF5",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+  },
+  pathChipLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  pathChipText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#065F46",
+  },
+  pathChipChange: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: "#059669",
+    textDecorationLine: "underline",
+  },
+  formCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    marginBottom: 20,
+  },
+  btnWrap: {
+    marginTop: 6,
+    marginBottom: 12,
+  },
+  termsNote: {
+    fontSize: 11,
+    color: "#9CA3AF",
+    textAlign: "center",
+    lineHeight: 16,
+  },
+  footerRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 6,
+  },
+  footerText: {
+    fontSize: 13.5,
+    color: "#6B7280",
+  },
+  footerLink: {
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: "#059669",
+  },
 });
-

@@ -1,72 +1,133 @@
-import { ComponentProps } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React from "react";
+import { View, Text, StyleSheet, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 interface TabBarIconProps {
   focused: boolean;
-  iconName: ComponentProps<typeof Ionicons>['name'];
-  iconNameFocused: ComponentProps<typeof Ionicons>['name'];
+  iconName: keyof typeof Ionicons.glyphMap;
+  iconNameFocused: keyof typeof Ionicons.glyphMap;
   label: string;
   hasIndicator?: boolean;
-  emoji?: string;
+  badgeCount?: number;
 }
 
-/**
- * TabBarIcon — vibrant custom tab icon pill for English Golpo.
- * Active state gets a green pill background + filled icon.
- */
 export function TabBarIcon({
   focused,
   iconName,
   iconNameFocused,
   label,
   hasIndicator = false,
-  emoji,
+  badgeCount,
 }: TabBarIconProps) {
   return (
     <View style={styles.container}>
+      {/* Top Active Indicator Line */}
+      <View style={[styles.topIndicator, focused && styles.topIndicatorActive]} />
+
+      {/* Icon Capsule */}
       <View style={[styles.iconWrap, focused && styles.iconWrapFocused]}>
-        {emoji ? (
-          <Text style={styles.emoji}>{emoji}</Text>
-        ) : (
-          <Ionicons
-            name={focused ? iconNameFocused : iconName}
-            size={20}
-            color={focused ? "#fff" : "#9CA3AF"}
-          />
+        <Ionicons
+          name={focused ? iconNameFocused : iconName}
+          size={focused ? 22 : 21}
+          color={focused ? "#059669" : "#64748B"}
+        />
+
+        {/* Unread / Notification Indicator Dot */}
+        {hasIndicator && (
+          <View style={styles.dot} />
         )}
-        {hasIndicator && !focused && <View style={styles.dot} />}
+
+        {/* Optional Numeric Badge */}
+        {!!badgeCount && badgeCount > 0 && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badgeCount > 9 ? "9+" : badgeCount}</Text>
+          </View>
+        )}
       </View>
-      <Text style={[styles.label, focused && styles.labelFocused]}>{label}</Text>
+
+      {/* Label */}
+      <Text
+        style={[
+          styles.label,
+          focused ? styles.labelFocused : styles.labelInactive,
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: "center", justifyContent: "center", gap: 1, width: 56 },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  container: {
     alignItems: "center",
     justifyContent: "center",
+    width: 64,
+    height: "100%",
+    paddingTop: 2,
     position: "relative",
   },
-  iconWrapFocused: {
+  topIndicator: {
+    position: "absolute",
+    top: 0,
+    width: 20,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: "transparent",
+  },
+  topIndicatorActive: {
     backgroundColor: "#10B981",
   },
-  emoji: { fontSize: 20 },
+  iconWrap: {
+    width: 36,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  iconWrapFocused: {
+    backgroundColor: "#ECFDF5",
+  },
   dot: {
     position: "absolute",
     top: 2,
-    right: 4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
     backgroundColor: "#EF4444",
     borderWidth: 1.5,
-    borderColor: "#fff",
+    borderColor: "#FFFFFF",
   },
-  label: { fontSize: 10, fontWeight: "500", color: "#9CA3AF", letterSpacing: 0, textAlign: "center" },
-  labelFocused: { color: "#10B981", fontWeight: "700" },
+  badge: {
+    position: "absolute",
+    top: -2,
+    right: 4,
+    backgroundColor: "#EF4444",
+    borderRadius: 7,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
+  },
+  badgeText: {
+    fontSize: 8.5,
+    fontWeight: "900",
+    color: "#FFFFFF",
+  },
+  label: {
+    fontSize: 10.5,
+    textAlign: "center",
+    letterSpacing: 0.1,
+  },
+  labelInactive: {
+    color: "#64748B",
+    fontWeight: "600",
+  },
+  labelFocused: {
+    color: "#059669",
+    fontWeight: "800",
+  },
 });

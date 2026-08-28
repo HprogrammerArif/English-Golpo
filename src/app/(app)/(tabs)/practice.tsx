@@ -142,7 +142,7 @@ function FlashcardsTab() {
   if (isLoading) return <LoadingSpinner />;
   if (error || !data) return <ErrorState text="ফ্ল্যাশ কার্ড লোড করা যায়নি" />;
 
-  const cards = data.cards || [];
+  const cards = Array.isArray(data) ? data : ((data as any)?.cards || []);
 
   if (cards.length === 0 || currentIndex >= cards.length) {
     return (
@@ -238,7 +238,7 @@ function BookmarksTab() {
   if (isLoading) return <LoadingSpinner />;
   if (error || !data) return <ErrorState text="বুকমার্ক লোড করা যায়নি" />;
 
-  const list = data.bookmarks || [];
+  const list = data?.items || ((data as any)?.bookmarks || []);
 
   const handleRemove = async (word: string) => {
     try {
@@ -280,7 +280,7 @@ function BookmarksTab() {
           </View>
           <View style={styles.bookmarkActions}>
             <TouchableOpacity style={styles.bookmarkBtn} onPress={() => handleLearned(item.englishWord)}>
-              <Ionicons name={item.isLearned ? "ribbon" : "ribbon-outline"} size={20} color="#10B981" />
+              <Ionicons name={(item as any).isLearned ? "ribbon" : "ribbon-outline"} size={20} color="#10B981" />
             </TouchableOpacity>
             <TouchableOpacity style={styles.bookmarkBtn} onPress={() => handleRemove(item.englishWord)}>
               <Ionicons name="trash-outline" size={20} color="#EF4444" />

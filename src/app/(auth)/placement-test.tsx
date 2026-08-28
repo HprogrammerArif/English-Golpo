@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { GradientButton } from "@/components/GradientButton";
 
 const QUESTIONS = [
   {
@@ -117,14 +118,11 @@ export default function PlacementTestScreen() {
         </View>
 
         {/* Action Button */}
-        <TouchableOpacity
+        <GradientButton
+          title="Claim My Learning Plan"
           onPress={handleFinish}
-          activeOpacity={0.8}
-          className="bg-emerald-500 h-14 rounded-full items-center justify-center flex-row space-x-2 shadow-md active:bg-emerald-600"
-        >
-          <Text className="text-white font-extrabold text-base">Claim My Learning Plan</Text>
-          <Ionicons name="arrow-forward" size={18} color="white" />
-        </TouchableOpacity>
+          rightIcon={<Ionicons name="arrow-forward" size={18} color="#FFFFFF" />}
+        />
       </SafeAreaView>
     );
   }

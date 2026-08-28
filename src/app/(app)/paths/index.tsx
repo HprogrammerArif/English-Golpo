@@ -22,7 +22,7 @@ export default function PathSelectionScreen() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectCurrentUser);
   const [updateMe, { isLoading }] = useUpdateMeMutation();
-  const [selectedPath, setSelectedPath] = useState(user?.learningPath || "KIDS");
+  const [selectedPath, setSelectedPath] = useState<any>(user?.learningPath || "KIDS");
 
   const handleSave = async () => {
     try {
@@ -37,7 +37,7 @@ export default function PathSelectionScreen() {
       if (router.canGoBack()) {
         router.back();
       } else {
-        router.replace("/(tabs)");
+        router.replace("/(app)/(tabs)");
       }
     } catch (err: any) {
       console.error("Failed to update path:", err);
@@ -53,7 +53,7 @@ export default function PathSelectionScreen() {
     <SafeAreaView style={styles.safe}>
       {/* Header */}
       <View className="bg-white border-b border-gray-100 px-6 py-4 flex-row justify-between items-center shadow-sm">
-        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} className="p-1">
+        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)")} className="p-1">
           <Ionicons name="arrow-back" size={24} color="#374151" />
         </TouchableOpacity>
         <Text className="text-lg font-black text-gray-800">Select Learning Path</Text>

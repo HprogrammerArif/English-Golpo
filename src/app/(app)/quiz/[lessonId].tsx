@@ -78,7 +78,7 @@ export default function QuizScreen() {
           There are no questions seeded for this story yet.
         </Text>
         <TouchableOpacity
-          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)")}
           className="bg-emerald-500 px-6 py-3 rounded-full"
         >
           <Text className="text-white font-bold">Go Back</Text>
@@ -154,7 +154,7 @@ export default function QuizScreen() {
           </ScrollView>
 
           <TouchableOpacity
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => router.replace("/(app)/(tabs)")}
             className="bg-emerald-500 w-full py-3.5 rounded-2xl items-center justify-center mt-6 shadow"
           >
             <Text className="text-white font-extrabold text-base">Back to Home</Text>
@@ -168,7 +168,7 @@ export default function QuizScreen() {
     <SafeAreaView style={styles.safe} className="flex-1">
       {/* Header with Exit option */}
       <View className="px-6 py-4 flex-row justify-between items-center bg-white border-b border-gray-100 shadow-sm">
-        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} className="p-1">
+        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)")} className="p-1">
           <Ionicons name="close" size={24} color="#374151" />
         </TouchableOpacity>
         <View className="flex-1 px-4">
