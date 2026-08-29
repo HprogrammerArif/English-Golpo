@@ -57,6 +57,7 @@
         }
       ],
       "./plugins/withKotlinReflect",
+      "./plugins/withGradleMemory",
       "expo-audio",
       "expo-asset",
       "expo-localization"
