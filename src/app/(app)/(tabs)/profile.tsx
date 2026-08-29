@@ -403,15 +403,7 @@ export default function ProfileScreen() {
               iconBg="#ECFDF5"
               iconColor="#059669"
             />
-            <View style={styles.divider} />
-            <MenuItem
-              icon="people-outline"
-              label="Parental Dashboard"
-              sublabel="পড়াশোনার সময় ও অগ্রগতি নিয়ন্ত্রণ"
-              onPress={() => router.push("/(app)/parents/dashboard" as any)}
-              iconBg="#FFF7ED"
-              iconColor="#EA580C"
-            />
+           
             <View style={styles.divider} />
             <MenuItem
               icon="mic-outline"
