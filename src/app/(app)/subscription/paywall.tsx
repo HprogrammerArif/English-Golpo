@@ -6,40 +6,42 @@ import { useCreateBkashPaymentMutation, useVerifyPersonalBkashPaymentMutation } 
 import { LocalPaymentBridge } from "@/components/payment/LocalPaymentBridge";
 import { Ionicons } from "@expo/vector-icons";
 import Toast from "react-native-toast-message";
-
-const PLANS = [
-  {
-    id: "monthly",
-    name: "Monthly Plan",
-    price: "79 BDT",
-    period: "/ month",
-    description: "Perfect for testing English Golpo",
-    badge: null,
-    color: "border-gray-100",
-  },
-  {
-    id: "family",
-    name: "Family Pack",
-    price: "249 BDT",
-    period: "/ month",
-    description: "Access for up to 4 family members",
-    badge: "Most Popular",
-    color: "border-emerald-500 bg-emerald-50/20",
-  },
-  {
-    id: "yearly",
-    name: "Annual Pass",
-    price: "599 BDT",
-    period: "/ year",
-    description: "Complete curriculum access for the year",
-    badge: "Best Savings",
-    color: "border-purple-500 bg-purple-50/10",
-  },
-];
+import { useTranslation } from "react-i18next";
 
 export default function PaywallScreen() {
   const { storyId } = useLocalSearchParams<{ storyId?: string }>();
   const router = useRouter();
+  const { t } = useTranslation();
+
+  const PLANS = [
+    {
+      id: "monthly",
+      name: t("paywall.planMonthly"),
+      price: "79 BDT",
+      period: "/ month",
+      description: t("paywall.planMonthlyDesc"),
+      badge: null as string | null,
+      color: "border-gray-100",
+    },
+    {
+      id: "family",
+      name: t("paywall.planFamily"),
+      price: "249 BDT",
+      period: "/ month",
+      description: t("paywall.planFamilyDesc"),
+      badge: t("paywall.badgeMostPopular"),
+      color: "border-emerald-500 bg-emerald-50/20",
+    },
+    {
+      id: "yearly",
+      name: t("paywall.planYearly"),
+      price: "599 BDT",
+      period: "/ year",
+      description: t("paywall.planYearlyDesc"),
+      badge: t("paywall.badgeBestSavings"),
+      color: "border-purple-500 bg-purple-50/10",
+    },
+  ];
 
   const [createBkashPayment, { isLoading: isCreatingPayment }] = useCreateBkashPaymentMutation();
   const [verifyPersonalBkash, { isLoading: isVerifyingPersonal }] = useVerifyPersonalBkashPaymentMutation();
@@ -144,13 +146,13 @@ export default function PaywallScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} className="flex-1">
+    <SafeAreaView style={styles.safe}>
       {/* Header bar */}
       <View className="px-6 py-4 flex-row justify-between items-center bg-white border-b border-gray-100 shadow-sm">
         <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)")} className="p-1">
           <Ionicons name="close" size={24} color="#374151" />
         </TouchableOpacity>
-        <Text className="text-lg font-black text-gray-800">Go Premium</Text>
+        <Text className="text-lg font-black text-gray-800">{t("paywall.title")}</Text>
         <View className="w-8" />
       </View>
 
@@ -158,9 +160,9 @@ export default function PaywallScreen() {
         {/* Pitch section */}
         <View className="items-center mb-8">
           <Text className="text-4xl mb-3">👑</Text>
-          <Text className="text-2xl font-black text-gray-800 text-center">Unlock Premium English Golpo</Text>
+          <Text className="text-2xl font-black text-gray-800 text-center">{t("paywall.heading")}</Text>
           <Text className="text-sm font-semibold text-gray-400 text-center mt-2 px-4">
-            Gain unlimited access to kids stories, pronunciation assessments, interactive quizzes, and league rankings!
+            {t("paywall.subheading")}
           </Text>
         </View>
 
@@ -168,25 +170,21 @@ export default function PaywallScreen() {
         <View className="bg-emerald-50 border border-emerald-100 p-5 rounded-3xl mb-8 space-y-3.5">
           <View className="flex-row items-center space-x-3">
             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-            <Text className="text-sm font-bold text-gray-700 flex-1">Unlimited audio stories & vocabulary translations</Text>
+            <Text className="text-sm font-bold text-gray-700 flex-1">{t("paywall.benefitStories")}</Text>
           </View>
           <View className="flex-row items-center space-x-3">
             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-            <Text className="text-sm font-bold text-gray-700 flex-1">AI voice pronunciation evaluation</Text>
+            <Text className="text-sm font-bold text-gray-700 flex-1">{t("paywall.benefitAdFree")}</Text>
           </View>
           <View className="flex-row items-center space-x-3">
             <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-            <Text className="text-sm font-bold text-gray-700 flex-1">Ad-free learning & infinite safety lives</Text>
-          </View>
-          <View className="flex-row items-center space-x-3">
-            <Ionicons name="checkmark-circle" size={20} color="#10B981" />
-            <Text className="text-sm font-bold text-gray-700 flex-1">Weekly leaderboard competition participation</Text>
+            <Text className="text-sm font-bold text-gray-700 flex-1">{t("paywall.benefitLeaderboard")}</Text>
           </View>
         </View>
 
         {/* Plans selector */}
         <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3.5 ml-2">
-          Select Subscription Plan:
+          {t("paywall.selectPlan")}
         </Text>
 
         <View className="space-y-4 mb-8">
@@ -225,45 +223,45 @@ export default function PaywallScreen() {
 
         {/* Payment Type Selector */}
         <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 ml-2">
-          Select Payment Method:
+          {t("paywall.selectPaymentMethod")}
         </Text>
         <View className="flex-row bg-gray-100 p-1.5 rounded-2xl mb-6 gap-x-2">
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => setPaymentMethod("AUTO")}
             className={`flex-1 py-3 rounded-xl items-center justify-center ${paymentMethod === "AUTO" ? "bg-white shadow-sm" : "bg-transparent"}`}
           >
-            <Text className={`text-xs font-black ${paymentMethod === "AUTO" ? "text-emerald-600" : "text-gray-500"}`}>bKash Checkout</Text>
+            <Text className={`text-xs font-black ${paymentMethod === "AUTO" ? "text-emerald-600" : "text-gray-500"}`}>{t("paywall.bkashCheckout")}</Text>
           </TouchableOpacity>
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => setPaymentMethod("MANUAL")}
             className={`flex-1 py-3 rounded-xl items-center justify-center ${paymentMethod === "MANUAL" ? "bg-white shadow-sm" : "bg-transparent"}`}
           >
-            <Text className={`text-xs font-black ${paymentMethod === "MANUAL" ? "text-emerald-600" : "text-gray-500"}`}>Personal bKash (Manual)</Text>
+            <Text className={`text-xs font-black ${paymentMethod === "MANUAL" ? "text-emerald-600" : "text-gray-500"}`}>{t("paywall.personalBkash")}</Text>
           </TouchableOpacity>
         </View>
 
         {/* Manual Payment Section instructions */}
         {paymentMethod === "MANUAL" && (
           <View className="bg-slate-50 border border-slate-100 p-5 rounded-3xl mb-8">
-            <Text className="text-sm font-extrabold text-slate-800 mb-3">বিকাশ পার্সোনাল পেমেন্ট নির্দেশিকা:</Text>
-            
+            <Text className="text-sm font-extrabold text-slate-800 mb-3">{t("paywall.manualInstructionsTitle")}</Text>
+
             <View className="space-y-2.5 mb-5">
               <Text className="text-xs text-slate-600 leading-normal font-semibold">
-                ১. আপনার বিকাশ অ্যাপ থেকে এই পার্সোনাল নাম্বারে <Text className="font-extrabold text-slate-900">Send Money</Text> করুন:
+                {t("paywall.manualStep1")}
               </Text>
               <View className="bg-white border border-slate-200 p-3 rounded-2xl flex-row justify-between items-center">
                 <Text className="text-lg font-black text-slate-900">01608414032</Text>
-                <Text className="text-[10px] font-black bg-indigo-50 text-indigo-600 px-2 py-1 rounded">Personal</Text>
+                <Text className="text-[10px] font-black bg-indigo-50 text-indigo-600 px-2 py-1 rounded">{t("paywall.personalLabel")}</Text>
               </View>
               <Text className="text-xs text-slate-600 leading-normal font-semibold">
-                ২. টাকা পাঠানোর পরিমাণ: <Text className="font-extrabold text-emerald-600">{PLANS.find(p => p.id === selectedPlanId)?.price || "Selected Plan Amount"}</Text>
+                {t("paywall.manualStep2", { amount: PLANS.find(p => p.id === selectedPlanId)?.price || "" })}
               </Text>
               <Text className="text-xs text-slate-600 leading-normal font-semibold">
-                ৩. টাকা পাঠানো সফল হলে যে <Text className="font-extrabold text-slate-900">Transaction ID (TrxID)</Text> পাবেন, তা নিচের বক্সে লিখে সাবমিট করুন।
+                {t("paywall.manualStep3")}
               </Text>
             </View>
 
-            <Text className="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2 ml-1">Transaction ID (TrxID)</Text>
+            <Text className="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2 ml-1">{t("paywall.transactionIdLabel")}</Text>
             <TextInput
               value={trxId}
               onChangeText={setTrxId}
@@ -288,7 +286,7 @@ export default function PaywallScreen() {
               <ActivityIndicator color="white" size="small" />
             ) : (
               <>
-                <Text className="text-white font-extrabold text-base">Pay securely with bKash</Text>
+                <Text className="text-white font-extrabold text-base">{t("paywall.payWithBkash")}</Text>
                 <Ionicons name="shield-checkmark" size={18} color="white" />
               </>
             )}
@@ -303,14 +301,14 @@ export default function PaywallScreen() {
               <ActivityIndicator color="white" size="small" />
             ) : (
               <>
-                <Text className="text-white font-extrabold text-base">Verify & Activate Premium</Text>
+                <Text className="text-white font-extrabold text-base">{t("paywall.verifyActivate")}</Text>
                 <Ionicons name="checkmark-done-circle" size={18} color="white" />
               </>
             )}
           </TouchableOpacity>
         )}
         <Text className="text-center text-[10px] text-gray-400 mt-2.5 font-medium">
-          Payments are securely processed in BDT via standard SSL/bKash mobile gateways.
+          {t("paywall.securePayment")}
         </Text>
       </View>
     </SafeAreaView>

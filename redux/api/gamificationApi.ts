@@ -21,19 +21,31 @@ export interface LeaderboardResponse {
   leaderboard: LeaderboardUser[];
 }
 
+export interface DailyGoalResponse {
+  earned: number;
+  target: number;
+  completed: boolean;
+}
+
+export type GameRewardSource = "SUDOKU_EASY" | "SUDOKU_MEDIUM" | "SUDOKU_HARD";
+
 export const gamificationApi = baseApi.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
-    addXp: builder.mutation<{ success: boolean; xpTotal: number; levelUp: boolean; newLevel: number }, number>({
-      query: (amount) => ({
-        url: "/gamification/xp/add",
+    addGems: builder.mutation<{ gemsAdded: number; gemsTotal: number }, GameRewardSource>({
+      query: (source) => ({
+        url: "/gamification/gems/add",
         method: "POST",
-        body: { amount },
+        body: { source },
       }),
-      invalidatesTags: ["User", "Leaderboard"],
+      invalidatesTags: ["User"],
     }),
     getStreak: builder.query<StreakData, void>({
       query: () => "/gamification/streak",
+      providesTags: ["User"],
+    }),
+    getDailyGoal: builder.query<DailyGoalResponse, void>({
+      query: () => "/gamification/daily-goal",
       providesTags: ["User"],
     }),
     getLeaderboard: builder.query<LeaderboardResponse, void>({
@@ -44,7 +56,8 @@ export const gamificationApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useAddXpMutation,
+  useAddGemsMutation,
   useGetStreakQuery,
+  useGetDailyGoalQuery,
   useGetLeaderboardQuery,
 } = gamificationApi;

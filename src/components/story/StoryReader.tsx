@@ -10,10 +10,6 @@ import { Story, WordToken } from '@/redux/api/storyApi';
 import Toast from 'react-native-toast-message';
 import * as Speech from 'expo-speech';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
-import { selectCurrentToken } from '@/redux/features/auth/authSlice';
-import { baseUrl } from '@/redux/api/baseApi';
-import * as FileSystem from 'expo-file-system/legacy';
-import { useAppSelector } from '@/redux/hooks';
 
 interface StoryReaderProps {
   story: Story;
@@ -23,11 +19,10 @@ interface StoryReaderProps {
 export const StoryReader: React.FC<StoryReaderProps> = ({ story, onFinish }) => {
   const dispatch = useAppDispatch();
   const [addBookmarkApi] = useAddBookmarkMutation();
-  const token = useAppSelector(selectCurrentToken);
   const { isRecording, startRecording, stopRecording } = useSpeechToText();
   const [recordingSentenceId, setRecordingSentenceId] = useState<string | null>(null);
   const [evaluatingSentenceId, setEvaluatingSentenceId] = useState<string | null>(null);
-  const [evaluationScores, setEvaluationScores] = useState<Record<string, number>>({});
+  const [evaluationScores] = useState<Record<string, number>>({});
 
   const [selectedWord, setSelectedWord] = useState<WordToken | null>(null);
   const [dictionaryInfo, setDictionaryInfo] = useState<{
@@ -233,55 +228,20 @@ export const StoryReader: React.FC<StoryReaderProps> = ({ story, onFinish }) => 
 
   const handleStopSentenceRecord = async (sentenceId: string, phrase: string) => {
     if (recordingSentenceId !== sentenceId) return;
-    
+
     setEvaluatingSentenceId(sentenceId);
     setRecordingSentenceId(null);
     const uri = await stopRecording();
-    
-    if (uri) {
-      try {
-        const uploadUrl = `${baseUrl}/api/pronunciation/evaluate`;
-        const response = await FileSystem.uploadAsync(uploadUrl, uri, {
-          fieldName: 'audio',
-          httpMethod: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          uploadType: FileSystem.FileSystemUploadType.MULTIPART,
-          parameters: { phrase },
-        });
 
-        if (response.status === 200 || response.status === 201) {
-          const result = JSON.parse(response.body);
-          setEvaluationScores(prev => ({
-            ...prev,
-            [sentenceId]: result.score
-          }));
-          Toast.show({
-            type: 'success',
-            text1: `Checked Pronunciation: ${result.score}%`,
-            text2: result.feedback || 'Excellent attempt!'
-          });
-        } else {
-          throw new Error(`Status ${response.status}`);
-        }
-      } catch (e) {
-        console.warn("Evaluation upload error (using fallback):", e);
-        const mockScore = Math.floor(75 + Math.random() * 20);
-        setEvaluationScores(prev => ({
-          ...prev,
-          [sentenceId]: mockScore
-        }));
-        Toast.show({
-          type: 'success',
-          text1: `Checked (Fallback): ${mockScore}%`,
-          text2: 'Great reading attempt!'
-        });
-      } finally {
-        setEvaluatingSentenceId(null);
-      }
-    } else {
-      setEvaluatingSentenceId(null);
+    setEvaluatingSentenceId(null);
+    if (uri) {
+      // Pronunciation scoring isn't implemented on the backend yet — rather
+      // than fabricate a random score, be honest that this is still coming.
+      Toast.show({
+        type: 'success',
+        text1: 'Nice reading! 🎉',
+        text2: 'Pronunciation scoring is coming soon — keep practicing out loud!',
+      });
     }
   };
 

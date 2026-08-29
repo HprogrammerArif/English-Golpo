@@ -8,6 +8,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useGetLeaderboardQuery } from "@/redux/api/gamificationApi";
 import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
 
 const LEAGUE_CONFIG: Record<string, {
   name: string; nameBn: string; emoji: string;
@@ -24,6 +25,7 @@ const RANK_EMOJIS = ["🥇","🥈","🥉"];
 
 export default function LeaderboardScreen() {
   const router = useRouter();
+  const { t, i18n } = useTranslation();
   const { data, isLoading, error, refetch } = useGetLeaderboardQuery();
 
   if (isLoading) {
@@ -31,7 +33,7 @@ export default function LeaderboardScreen() {
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
           <ActivityIndicator size="large" color="#10B981" />
-          <Text style={styles.loadingText}>লিডারবোর্ড লোড হচ্ছে...</Text>
+          <Text style={styles.loadingText}>{t("leaderboard.loading")}</Text>
         </View>
       </SafeAreaView>
     );
@@ -42,10 +44,10 @@ export default function LeaderboardScreen() {
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
           <Text style={{ fontSize: 52, marginBottom: 12 }}>😓</Text>
-          <Text style={styles.errorTitle}>তালিকা পাওয়া যায়নি</Text>
-          <Text style={styles.errorSub}>XP অর্জন করুন এবং লিগে যোগ দিন!</Text>
+          <Text style={styles.errorTitle}>{t("leaderboard.notFoundTitle")}</Text>
+          <Text style={styles.errorSub}>{t("leaderboard.notFoundDesc")}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={() => refetch()}>
-            <Text style={styles.retryText}>আবার চেষ্টা করুন</Text>
+            <Text style={styles.retryText}>{t("leaderboard.retry")}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -80,7 +82,12 @@ export default function LeaderboardScreen() {
               <View style={styles.weekBadge}>
                 <Ionicons name="calendar-outline" size={12} color={league.textColor} />
                 <Text style={[styles.weekText, { color: league.textColor }]}>
-                  {new Date(data.weekStarting).toLocaleDateString("bn-BD", { month: "long", day: "numeric" })} থেকে
+                  {t("leaderboard.weekOf", {
+                    date: new Date(data.weekStarting).toLocaleDateString(
+                      i18n.language === "bn" ? "bn-BD" : "en-US",
+                      { month: "long", day: "numeric" }
+                    ),
+                  })}
                 </Text>
               </View>
             </LinearGradient>
@@ -88,7 +95,7 @@ export default function LeaderboardScreen() {
             {/* ── Podium Top 3 ─────────────────────────────── */}
             {top3.length >= 3 && (
               <View style={styles.podiumSection}>
-                <Text style={styles.podiumTitle}>🏅 শীর্ষ তিনজন</Text>
+                <Text style={styles.podiumTitle}>{t("leaderboard.topThree")}</Text>
                 <View style={styles.podium}>
                   {/* 2nd place */}
                   <PodiumCard item={top3[1]} rank={2} height={90} />
@@ -100,7 +107,7 @@ export default function LeaderboardScreen() {
               </View>
             )}
 
-            <Text style={styles.listHeader}>সব প্রতিযোগী</Text>
+            <Text style={styles.listHeader}>{t("leaderboard.allCompetitors")}</Text>
           </>
         )}
         data={rest}
@@ -113,7 +120,7 @@ export default function LeaderboardScreen() {
         ListFooterComponent={
           <View style={styles.footer}>
             <TouchableOpacity style={styles.inviteBtn} onPress={() => router.push("/(app)/growth/refer" as any)}>
-              <Text style={styles.inviteBtnText}>🎁 বন্ধুকে চ্যালেঞ্জ করুন</Text>
+              <Text style={styles.inviteBtnText}>{t("leaderboard.challengeFriend")}</Text>
             </TouchableOpacity>
           </View>
         }
@@ -146,6 +153,7 @@ function PodiumCard({ item, rank, height }: { item: any; rank: number; height: n
 }
 
 function LeaderboardRow({ item, rank }: { item: any; rank: number }) {
+  const { t } = useTranslation();
   return (
     <View style={[styles.row, item.isCurrentUser && styles.rowHighlight]}>
       <Text style={styles.rowRank}>{rank}</Text>
@@ -156,7 +164,7 @@ function LeaderboardRow({ item, rank }: { item: any; rank: number }) {
       <View style={{ flex: 1 }}>
         <Text style={[styles.rowName, item.isCurrentUser && styles.rowNameHighlight]} numberOfLines={1}>
           {item.name}
-          {item.isCurrentUser && <Text style={styles.youTag}> (আপনি)</Text>}
+          {item.isCurrentUser && <Text style={styles.youTag}>{t("leaderboard.you")}</Text>}
         </Text>
       </View>
       <View style={styles.xpPill}>

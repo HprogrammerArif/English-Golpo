@@ -15,8 +15,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { useAppSelector } from "@/redux/hooks";
 import { selectCurrentUser } from "@/redux/features/auth/authSlice";
-import { selectDailyGoal } from "@/redux/features/gamification/gameSlice";
-import { useGetStreakQuery } from "@/redux/api/gamificationApi";
+import { useGetStreakQuery, useGetDailyGoalQuery } from "@/redux/api/gamificationApi";
 import { useGetStoriesQuery } from "@/redux/api/storyApi";
 import { useRouter } from "expo-router";
 import { selectLastReadStoryId } from "@/redux/features/progress/progressSlice";
@@ -69,16 +68,15 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const user = useAppSelector(selectCurrentUser);
-  const dailyGoal = useAppSelector(selectDailyGoal) || 50;
   const lastReadStoryId = useAppSelector(selectLastReadStoryId);
   const { data: streakData, refetch: refetchStreak } = useGetStreakQuery();
+  const { data: dailyGoalData, refetch: refetchDailyGoal } = useGetDailyGoalQuery();
   const { data: storiesData, refetch: refetchStories } = useGetStoriesQuery({
     path: user?.learningPath || "KIDS",
   });
 
   const name = user?.name?.split(" ")[0] || "Learner";
   const streak = streakData?.currentStreak || 1;
-  const xpTotal = user?.xpTotal || 0;
   const gems = user?.gems || 45;
   const lives = user?.lives ?? 5;
   const isPremium = user?.role === "PREMIUM";
@@ -95,7 +93,9 @@ export default function HomeScreen() {
 
   const featuredStories = storyList.slice(0, 5);
 
-  const dailyPct = Math.min(100, Math.round((xpTotal / dailyGoal) * 100));
+  const dailyEarned = dailyGoalData?.earned ?? 0;
+  const dailyTarget = dailyGoalData?.target ?? 50;
+  const dailyPct = Math.min(100, Math.round((dailyEarned / dailyTarget) * 100));
 
   // Time based greeting
   const hour = new Date().getHours();
@@ -104,7 +104,7 @@ export default function HomeScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([refetchStreak(), refetchStories()]);
+    await Promise.all([refetchStreak(), refetchStories(), refetchDailyGoal()]);
     setRefreshing(false);
   };
 
@@ -274,7 +274,7 @@ export default function HomeScreen() {
                 <Text style={styles.gamifyTitle}>Daily Streak: {streak} Days</Text>
               </View>
               <Text style={styles.gamifyXpGoal}>
-                <Text style={styles.gamifyXpCurrent}>{xpTotal}</Text> / {dailyGoal} XP
+                <Text style={styles.gamifyXpCurrent}>{dailyEarned}</Text> / {dailyTarget} XP
               </Text>
             </View>
 

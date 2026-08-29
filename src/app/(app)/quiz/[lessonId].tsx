@@ -51,6 +51,15 @@ export default function QuizScreen() {
         setShowResults(true);
       } catch (err: any) {
         console.error("Failed to submit quiz:", err);
+        if (err?.data?.code === "NO_LIVES") {
+          Toast.show({
+            type: "error",
+            text1: "Out of Lives",
+            text2: "Refill your lives in the shop to keep going.",
+          });
+          router.push("/(app)/shop" as any);
+          return;
+        }
         Toast.show({
           type: "error",
           text1: "Error submitting quiz answers.",
@@ -65,6 +74,24 @@ export default function QuizScreen() {
       <SafeAreaView style={styles.safe} className="items-center justify-center">
         <ActivityIndicator size="large" color="#10B981" />
         <Text className="text-gray-500 font-semibold mt-4">Loading quiz questions...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (error && (error as any)?.data?.code === "NO_LIVES") {
+    return (
+      <SafeAreaView style={styles.safe} className="items-center justify-center p-6">
+        <Ionicons name="heart-dislike-outline" size={48} color="#EF4444" />
+        <Text className="text-gray-800 font-bold text-lg mt-4 text-center">Out of Lives</Text>
+        <Text className="text-gray-500 text-sm text-center mt-2 mb-6">
+          Refill your lives in the shop to keep going.
+        </Text>
+        <TouchableOpacity
+          onPress={() => router.push("/(app)/shop" as any)}
+          className="bg-emerald-500 px-6 py-3 rounded-full"
+        >
+          <Text className="text-white font-bold">Go to Shop</Text>
+        </TouchableOpacity>
       </SafeAreaView>
     );
   }

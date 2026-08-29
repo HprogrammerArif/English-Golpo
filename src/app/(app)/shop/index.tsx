@@ -7,6 +7,7 @@ import { selectCurrentUser } from "@/redux/features/auth/authSlice";
 import { useGetShopItemsQuery, useBuyShopItemMutation, useRefillLivesWithAdMutation } from "@/redux/api/shopApi";
 import { Ionicons } from "@expo/vector-icons";
 import Toast from "react-native-toast-message";
+import { useTranslation } from "react-i18next";
 
 const ITEM_DETAILS: Record<string, { name: string; desc: string; emoji: string; colorBg: string }> = {
   STREAK_FREEZE: {
@@ -37,6 +38,7 @@ const ITEM_DETAILS: Record<string, { name: string; desc: string; emoji: string; 
 
 export default function ShopScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const user = useAppSelector(selectCurrentUser);
 
   const { data: items, isLoading, error } = useGetShopItemsQuery();
@@ -86,21 +88,21 @@ export default function ShopScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safe} className="items-center justify-center">
+      <SafeAreaView style={[styles.safe, styles.centered]}>
         <ActivityIndicator size="large" color="#10B981" />
-        <Text className="text-gray-500 font-semibold mt-4">Opening Shop...</Text>
+        <Text className="text-gray-500 font-semibold mt-4">{t("shop.opening")}</Text>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe} className="flex-1">
+    <SafeAreaView style={styles.safe}>
       {/* Header bar */}
       <View className="px-6 py-4 flex-row justify-between items-center bg-white border-b border-gray-100 shadow-sm">
         <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.replace("/(app)/(tabs)")} className="p-1">
           <Ionicons name="arrow-back" size={24} color="#374151" />
         </TouchableOpacity>
-        <Text className="text-lg font-black text-gray-800">Gems Shop</Text>
+        <Text className="text-lg font-black text-gray-800">{t("shop.title")}</Text>
         <View className="flex-row items-center space-x-1.5 bg-cyan-50 px-3 py-1.5 rounded-full">
           <Text className="text-base">💎</Text>
           <Text className="text-sm font-extrabold text-gray-700">{gems}</Text>
@@ -111,9 +113,9 @@ export default function ShopScreen() {
         {/* User Stats Quick view */}
         <View className="bg-white border border-gray-100 p-5 rounded-3xl mb-6 shadow-sm flex-row justify-between items-center">
           <View>
-            <Text className="text-xs text-gray-400 font-bold uppercase tracking-wider">Your Health</Text>
+            <Text className="text-xs text-gray-400 font-bold uppercase tracking-wider">{t("shop.yourHealth")}</Text>
             <Text className="text-[17px] font-black text-gray-800 mt-0.5">
-              {isPremium ? "Infinite Safety Lives ❤️" : `${lives} / 5 Lives remaining`}
+              {isPremium ? t("shop.infiniteLives") : t("shop.livesRemaining", { lives })}
             </Text>
           </View>
           {!isPremium && lives < 5 && (
@@ -127,7 +129,7 @@ export default function ShopScreen() {
               ) : (
                 <>
                   <Ionicons name="play-circle" size={16} color="white" />
-                  <Text className="text-white text-xs font-bold">Watch Ad</Text>
+                  <Text className="text-white text-xs font-bold">{t("shop.watchAd")}</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -136,12 +138,12 @@ export default function ShopScreen() {
 
         {/* Shop Listing */}
         <Text className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3.5 ml-2">
-          Available Items:
+          {t("shop.availableItems")}
         </Text>
 
         {error ? (
           <View className="p-6 bg-red-50 border border-red-100 rounded-3xl items-center">
-            <Text className="text-red-700 font-bold text-center">Failed to load shop items from the server.</Text>
+            <Text className="text-red-700 font-bold text-center">{t("shop.loadError")}</Text>
           </View>
         ) : (
           <View className="space-y-4 mb-6">
@@ -194,4 +196,5 @@ export default function ShopScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F9FAFB" },
+  centered: { alignItems: "center", justifyContent: "center" },
 });

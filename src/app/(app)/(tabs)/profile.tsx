@@ -387,10 +387,10 @@ export default function ProfileScreen() {
           <Text style={styles.menuHeaderTitle}>📚 Learning & Tools</Text>
           <View style={styles.menuCard}>
             <MenuItem
-              icon="cart-outline"
-              label="Gems & Hearts Shop"
-              sublabel="পাথর কিনুন এবং জীবন রিফিল করুন"
-              onPress={() => router.push("/(app)/shop" as any)}
+              icon="extension-puzzle-outline"
+              label="Brain Games"
+              sublabel="সুডোকু খেলুন এবং জেমস জিতুন"
+              onPress={() => router.push("/(app)/games" as any)}
               iconBg="#EFF6FF"
               iconColor="#2563EB"
             />

@@ -3,10 +3,6 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
-import * as FileSystem from 'expo-file-system/legacy';
-import { useAppSelector } from '@/redux/hooks';
-import { selectCurrentToken } from '@/redux/features/auth/authSlice';
-import { baseUrl } from '@/redux/api/baseApi';
 
 interface PronunciationCheckProps {
   phrase: string;
@@ -19,7 +15,6 @@ export const PronunciationCheck: React.FC<PronunciationCheckProps> = ({
   onSuccess,
   onSkip,
 }) => {
-  const token = useAppSelector(selectCurrentToken);
   const { isRecording, startRecording, stopRecording } = useSpeechToText();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [score, setScore] = useState<number | null>(null);
@@ -44,41 +39,15 @@ export const PronunciationCheck: React.FC<PronunciationCheckProps> = ({
     }
   };
 
-  const uploadAndEvaluate = async (localUri: string) => {
-    try {
-      const uploadUrl = `${baseUrl}/api/pronunciation/evaluate`;
-      
-      const response = await FileSystem.uploadAsync(uploadUrl, localUri, {
-        fieldName: 'audio',
-        httpMethod: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
-        parameters: { phrase },
-      });
-
-      if (response.status === 200 || response.status === 201) {
-        const result = JSON.parse(response.body);
-        setScore(result.score);
-        setFeedback(result.feedback);
-        // Automatically progress if they scored well
-        if (result.score >= 60) {
-          setTimeout(() => onSuccess(result.score), 2000);
-        }
-      } else {
-        throw new Error(`Upload failed with status ${response.status}`);
-      }
-    } catch (e) {
-      console.warn('Error uploading speech assessment (using fallback):', e);
-      // Fallback evaluation for simulator / offline testing
-      const mockScore = Math.floor(70 + Math.random() * 25);
-      setScore(mockScore);
-      setFeedback('Excellent pronunciation context matching! (Development fallback)');
-      setTimeout(() => onSuccess(mockScore), 2000);
-    } finally {
-      setIsAnalyzing(false);
-    }
+  const uploadAndEvaluate = async (_localUri: string) => {
+    // Pronunciation scoring isn't implemented on the backend yet — don't
+    // fabricate a random score, tell the user honestly instead.
+    setIsAnalyzing(false);
+    Alert.alert(
+      'Coming Soon',
+      'AI pronunciation scoring is still in development. Keep practicing — this will be graded soon!',
+    );
+    onSuccess(0);
   };
 
   return (

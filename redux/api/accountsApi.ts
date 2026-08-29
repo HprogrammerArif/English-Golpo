@@ -38,9 +38,16 @@ export const accountsApi = baseApi.injectEndpoints({
     getParentDashboard: builder.query<ParentDashboardResponse, void>({
       query: () => "/accounts/parents/dashboard",
     }),
-    linkChildAccount: builder.mutation<{ success: boolean; childId: string }, { childPhone: string }>({
+    requestLinkChild: builder.mutation<{ message: string; expiresIn: number; devCode?: string }, { childPhone: string }>({
       query: (body) => ({
-        url: "/accounts/parents/link-child",
+        url: "/accounts/parents/link-child/request",
+        method: "POST",
+        body,
+      }),
+    }),
+    confirmLinkChild: builder.mutation<{ linked: boolean; childName: string }, { childPhone: string; code: string }>({
+      query: (body) => ({
+        url: "/accounts/parents/link-child/confirm",
         method: "POST",
         body,
       }),
@@ -60,7 +67,8 @@ export const accountsApi = baseApi.injectEndpoints({
 
 export const {
   useGetParentDashboardQuery,
-  useLinkChildAccountMutation,
+  useRequestLinkChildMutation,
+  useConfirmLinkChildMutation,
   useProvisionB2BMutation,
   useGetB2BDashboardQuery,
 } = accountsApi;

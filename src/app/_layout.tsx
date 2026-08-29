@@ -9,6 +9,7 @@ if (__DEV__) {
   require("../lib/ReactotronConfig");
 }
 
+import "@/lib/i18n";
 import { ReduxProvider } from "@/components/providers/ReduxProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import OfflineBanner from "@/components/OfflineBanner";
