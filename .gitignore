@@ -7,7 +7,7 @@ node_modules/
 .expo/
 dist/
 web-build/
-expo-env.d.ts
+
 
 # Native
 .kotlin/
@@ -31,9 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
-.env.local
-.env
+# .env*.local
+# .env.local
+# .env
 
 # EAS / Google Play secrets (never commit these)
 google-play-service-account.json
